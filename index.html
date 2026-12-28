@@ -4494,6 +4494,8 @@ out tags geom;`;
             pos: new THREE.Vector3(px, anchorY, pz),
             category: info.category,
             categoryLabel: info.categoryLabel,
+            amenity: (raw.amenity || '').toLowerCase(),
+            shop: (raw.shop || '').toLowerCase(),
             isMajor: false,
             desc: info.desc,
             meta,
@@ -4861,17 +4863,36 @@ out tags geom;`;
         let ctx = null;
         let enabled = false;
         let initialized = false;
+        let compressor = null;
         let masterGain = null;
         let riverGain = null;
         let pineGain = null;
         let dayGain = null;
         let nightGain = null;
+        let wallaGain = null;
         let birdTimer = null;
         let cricketTimer = null;
+        let clinkTimer = null;
         let spatialTimer = null;
+        let ultimaHoraEntera = Math.floor(state.hour);
+        let bellTimers = [];
+        let activeBellBus = null;
         let lastBellTimestamp = 0;
-        let lastSliderBellTimestamp = 0;
-        let lastLevels = { river: 0, pine: 0, day: 0, night: 0, churchDist: 0, riverDist: 999 };
+        let lastBellCount = 0;
+        let lastBellAtMs = 0;
+        let lastLevels = {
+          river: 0,
+          pine: 0,
+          day: 0,
+          night: 0,
+          walla: 0,
+          churchDist: 0,
+          riverDist: 999,
+          socialDist: 999,
+          ultimaHoraEntera: Math.floor(state.hour),
+          lastBellCount: 0,
+          lastBellAtMs: 0
+        };
 
         function distPointToSegmentXZ(px, pz, ax, az, bx, bz) {
           const abx = bx - ax;
@@ -4894,6 +4915,42 @@ out tags geom;`;
             }
           }
           return minD;
+        }
+
+        function distanceToSocialHubsXZ(x, z) {
+          let minD = 9999;
+          if (sceneRefs.plazaCenter) {
+            minD = Math.min(minD, Math.hypot(x - sceneRefs.plazaCenter.x, z - sceneRefs.plazaCenter.z));
+          }
+          const hospitalityAmenities = new Set(['bar', 'pub', 'cafe', 'restaurant', 'fast_food', 'ice_cream']);
+          for (let i = 0; i < PUNTOS_INTERES.length; i++) {
+            const poi = PUNTOS_INTERES[i];
+            const isSocial =
+              poi.id === 'curated-ayuntamiento-plaza' ||
+              hospitalityAmenities.has(poi.amenity || '') ||
+              poi.category === 'comercio' ||
+              /hosteler/i.test(poi.categoryLabel || '');
+            if (!isSocial) continue;
+            const d = Math.hypot(x - poi.x, z - poi.z);
+            if (d < minD) minD = d;
+          }
+          return minD;
+        }
+
+        function computeWallaTimeWeight(hour) {
+          const h = ((hour % 24) + 24) % 24;
+          // Noche/madrugada (23:30 a 08:30): volumen 0
+          if (h >= 23.5 || h < 8.5) return 0;
+          // Mañana progresiva (08:30 - 12:00)
+          if (h < 12.0) return 0.15 + ((h - 8.5) / 3.5) * 0.65;
+          // Hora del aperitivo y mediodía (12:00 - 15:00): punto máximo
+          if (h <= 15.0) return 1.0;
+          // Sobremesa y tarde tranquila (15:00 - 18:00)
+          if (h < 18.0) return 0.58;
+          // Tardeo y terrazas (18:00 - 22:00): punto máximo
+          if (h <= 22.0) return 1.0;
+          // Recogida nocturna (22:00 - 23:30)
+          return Math.max(0, 1 - (h - 22.0) / 1.5);
         }
 
         function computePineFactor(x, y, z) {
@@ -4968,9 +5025,18 @@ out tags geom;`;
           if (!AudioCtor) return;
           ctx = new AudioCtor();
 
+          // Compresor maestro en la salida para evitar saturación o distorsión
+          compressor = ctx.createDynamicsCompressor();
+          compressor.threshold.setValueAtTime(-14, ctx.currentTime);
+          compressor.knee.setValueAtTime(18, ctx.currentTime);
+          compressor.ratio.setValueAtTime(4, ctx.currentTime);
+          compressor.attack.setValueAtTime(0.006, ctx.currentTime);
+          compressor.release.setValueAtTime(0.22, ctx.currentTime);
+          compressor.connect(ctx.destination);
+
           masterGain = ctx.createGain();
           masterGain.gain.setValueAtTime(0, ctx.currentTime);
-          masterGain.connect(ctx.destination);
+          masterGain.connect(compressor);
 
           // 1. Murmullo del Río Adaja (ruido marrón/rosa + filtro lowpass modulado por LFO)
           const waterSrc = ctx.createBufferSource();
@@ -5036,6 +5102,56 @@ out tags geom;`;
           nightGain = ctx.createGain();
           nightGain.gain.setValueAtTime(0, ctx.currentTime);
           nightGain.connect(masterGain);
+
+          // 4. Bullicio de Plaza Mayor, Ayuntamiento y terrazas (3 capas vocales 300-1800 Hz + LFOs)
+          wallaGain = ctx.createGain();
+          wallaGain.gain.setValueAtTime(0, ctx.currentTime);
+          wallaGain.connect(masterGain);
+
+          const wallaBands = [
+            { center: 420,  q: 1.45, lfoHz: 0.17, freqSwing: 115, ampHz: 0.23, layerGain: 0.44, offset: 0.0 },
+            { center: 890,  q: 1.35, lfoHz: 0.21, freqSwing: 230, ampHz: 0.31, layerGain: 0.40, offset: 1.6 },
+            { center: 1420, q: 1.55, lfoHz: 0.19, freqSwing: 340, ampHz: 0.27, layerGain: 0.28, offset: 3.1 }
+          ];
+          const wallaBuffer = createPinkNoiseBuffer(ctx, 6);
+          for (let i = 0; i < wallaBands.length; i++) {
+            const cfg = wallaBands[i];
+            const src = ctx.createBufferSource();
+            src.buffer = wallaBuffer;
+            src.loop = true;
+
+            const bp = ctx.createBiquadFilter();
+            bp.type = 'bandpass';
+            bp.frequency.setValueAtTime(cfg.center, ctx.currentTime);
+            bp.Q.setValueAtTime(cfg.q, ctx.currentTime);
+
+            const freqLfo = ctx.createOscillator();
+            freqLfo.type = 'sine';
+            freqLfo.frequency.setValueAtTime(cfg.lfoHz, ctx.currentTime);
+            const freqDepth = ctx.createGain();
+            freqDepth.gain.setValueAtTime(cfg.freqSwing, ctx.currentTime);
+            freqLfo.connect(freqDepth);
+            freqDepth.connect(bp.frequency);
+
+            const modGain = ctx.createGain();
+            modGain.gain.setValueAtTime(cfg.layerGain, ctx.currentTime);
+
+            const ampLfo = ctx.createOscillator();
+            ampLfo.type = 'sine';
+            ampLfo.frequency.setValueAtTime(cfg.ampHz, ctx.currentTime);
+            const ampDepth = ctx.createGain();
+            ampDepth.gain.setValueAtTime(cfg.layerGain * 0.42, ctx.currentTime);
+            ampLfo.connect(ampDepth);
+            ampDepth.connect(modGain.gain);
+
+            src.connect(bp);
+            bp.connect(modGain);
+            modGain.connect(wallaGain);
+
+            src.start(ctx.currentTime, cfg.offset);
+            freqLfo.start();
+            ampLfo.start();
+          }
 
           lastBellTimestamp = performance.now();
           initialized = true;
@@ -5114,9 +5230,37 @@ out tags geom;`;
           }
         }
 
+        function spawnTerraceClink() {
+          if (!enabled || !ctx || !wallaGain || lastLevels.walla < 0.045) return;
+          const now = ctx.currentTime + 0.02;
+          const baseF = 2900 + Math.random() * 1450;
+          const oscA = ctx.createOscillator();
+          const oscB = ctx.createOscillator();
+          const env = ctx.createGain();
+
+          oscA.type = 'sine';
+          oscB.type = 'sine';
+          oscA.frequency.setValueAtTime(baseF, now);
+          oscB.frequency.setValueAtTime(baseF * 1.52, now);
+
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.028, now + 0.005);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+
+          oscA.connect(env);
+          oscB.connect(env);
+          env.connect(wallaGain);
+
+          oscA.start(now);
+          oscB.start(now);
+          oscA.stop(now + 0.14);
+          oscB.stop(now + 0.14);
+        }
+
         function scheduleNatureTimers() {
           if (birdTimer) clearTimeout(birdTimer);
           if (cricketTimer) clearTimeout(cricketTimer);
+          if (clinkTimer) clearTimeout(clinkTimer);
           if (spatialTimer) clearInterval(spatialTimer);
 
           const loopBirds = () => {
@@ -5129,46 +5273,54 @@ out tags geom;`;
             spawnCricketPulse();
             cricketTimer = setTimeout(loopCrickets, 950 + Math.random() * 1250);
           };
+          const loopClinks = () => {
+            if (!enabled) return;
+            spawnTerraceClink();
+            clinkTimer = setTimeout(loopClinks, 3400 + Math.random() * 4800);
+          };
 
           birdTimer = setTimeout(loopBirds, 900);
           cricketTimer = setTimeout(loopCrickets, 700);
+          clinkTimer = setTimeout(loopClinks, 2100);
           spatialTimer = setInterval(() => {
             if (!enabled) return;
             update(camera.position, state.hour);
             if (performance.now() - lastBellTimestamp >= 60000) {
               lastBellTimestamp = performance.now();
               if (lastLevels.churchDist < 460) {
-                ringBell();
+                tocarCampana(1);
               }
             }
           }, 250);
         }
 
-        function ringBell() {
-          if (!enabled || !ctx || !masterGain) return;
-          const church = sceneRefs.churchAudioPos || { x: 11.4, z: 185.0 };
-          const dist = Math.hypot(camera.position.x - church.x, camera.position.y - 16, camera.position.z - church.z);
-          const distGain = THREE.MathUtils.clamp(1 / (1 + dist / 145), 0.05, 0.85);
-          if (distGain <= 0.055) return;
+        function cancelBellSequence() {
+          for (let i = 0; i < bellTimers.length; i++) {
+            clearTimeout(bellTimers[i]);
+          }
+          bellTimers = [];
+          if (activeBellBus && ctx) {
+            try {
+              const bus = activeBellBus;
+              const now = ctx.currentTime;
+              bus.gain.cancelScheduledValues(now);
+              bus.gain.setTargetAtTime(0.0001, now, 0.045);
+            } catch {}
+            activeBellBus = null;
+          }
+        }
 
-          const now = ctx.currentTime + 0.02;
-          const bellBus = ctx.createGain();
-          const airFilter = ctx.createBiquadFilter();
-          airFilter.type = 'lowpass';
-          airFilter.frequency.setValueAtTime(THREE.MathUtils.lerp(2800, 950, THREE.MathUtils.clamp(dist / 650, 0, 1)), now);
-          bellBus.gain.setValueAtTime(0.16 * distGain, now);
-          bellBus.connect(airFilter);
-          airFilter.connect(masterGain);
-
-          // Síntesis aditiva cálida (armónicos reales de campana de bronce)
-          const f0 = 329.63; // Mi4 cálido
+        function triggerSingleBellStrike(bus) {
+          if (!enabled || !ctx || !bus) return;
+          const now = ctx.currentTime + 0.01;
+          // 5 armónicos inarmónicos de campana de bronce con f0 = 261.6 Hz (Do4)
+          const f0 = 261.6;
           const partials = [
-            { ratio: 0.5, amp: 0.36, decay: 3.7 },
-            { ratio: 1.0, amp: 0.82, decay: 3.5 },
-            { ratio: 1.2, amp: 0.44, decay: 3.1 },
-            { ratio: 2.0, amp: 0.32, decay: 2.4 },
-            { ratio: 2.4, amp: 0.22, decay: 1.9 },
-            { ratio: 3.0, amp: 0.14, decay: 1.5 }
+            { ratio: 1.0, amp: 0.92, decay: 4.5 },
+            { ratio: 2.0, amp: 0.56, decay: 4.1 },
+            { ratio: 2.4, amp: 0.42, decay: 3.7 },
+            { ratio: 3.0, amp: 0.28, decay: 3.1 },
+            { ratio: 4.2, amp: 0.16, decay: 2.4 }
           ];
           for (let i = 0; i < partials.length; i++) {
             const p = partials[i];
@@ -5177,17 +5329,63 @@ out tags geom;`;
             osc.type = 'sine';
             osc.frequency.setValueAtTime(f0 * p.ratio, now);
             g.gain.setValueAtTime(0.0001, now);
-            g.gain.linearRampToValueAtTime(p.amp, now + 0.015);
+            g.gain.linearRampToValueAtTime(p.amp, now + 0.01);
             g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
             osc.connect(g);
-            g.connect(bellBus);
+            g.connect(bus);
             osc.start(now);
             osc.stop(now + p.decay + 0.08);
           }
         }
 
+        // Síntesis aditiva de campanas con volumen mínimo 35% en las afueras y 100% junto a la Iglesia
+        function tocarCampana(numToques = 1) {
+          if (!enabled || !ctx || !masterGain) return;
+          cancelBellSequence();
+
+          const count = Math.max(1, Math.min(4, Math.round(numToques || 1)));
+          const church = sceneRefs.churchAudioPos || { x: 11.4, z: 185.0 };
+          const dist = Math.hypot(camera.position.x - church.x, camera.position.y - 16, camera.position.z - church.z);
+          // 100% cerca de la Iglesia (<= 70 m) y mínimo audible 35% en las afueras
+          const distFactor = THREE.MathUtils.lerp(1.0, 0.35, THREE.MathUtils.clamp((dist - 70) / 520, 0, 1));
+
+          const now = ctx.currentTime;
+          const seqBus = ctx.createGain();
+          const airFilter = ctx.createBiquadFilter();
+          airFilter.type = 'lowpass';
+          airFilter.frequency.setValueAtTime(THREE.MathUtils.lerp(3600, 1550, THREE.MathUtils.clamp(dist / 700, 0, 1)), now);
+          seqBus.gain.setValueAtTime(0.32 * distFactor, now);
+          seqBus.connect(airFilter);
+          airFilter.connect(masterGain);
+          activeBellBus = seqBus;
+
+          lastBellCount = count;
+          lastBellAtMs = Date.now();
+          lastLevels.lastBellCount = count;
+          lastLevels.lastBellAtMs = lastBellAtMs;
+
+          triggerSingleBellStrike(seqBus);
+          for (let i = 1; i < count; i++) {
+            const tid = setTimeout(() => {
+              if (!enabled || activeBellBus !== seqBus) return;
+              triggerSingleBellStrike(seqBus);
+            }, i * 1400);
+            bellTimers.push(tid);
+          }
+        }
+
+        function computeBellCountForHour(hourInt) {
+          const h24 = ((hourInt % 24) + 24) % 24;
+          if (h24 >= 8 && h24 <= 22) {
+            const h12 = (h24 % 12) || 12;
+            return Math.min(4, Math.max(1, h12));
+          }
+          return 1;
+        }
+
         function update(camPos, hour) {
           const distRiver = distanceToRiverXZ(camPos.x, camPos.z);
+          const distSocial = distanceToSocialHubsXZ(camPos.x, camPos.z);
           const church = sceneRefs.churchAudioPos || { x: 11.4, z: 185.0 };
           const distChurch = Math.hypot(camPos.x - church.x, camPos.y - 16, camPos.z - church.z);
 
@@ -5216,13 +5414,24 @@ out tags geom;`;
           const targetDay = dayWeight * urbanAltScale * 0.9;
           const targetNight = nightWeight * urbanAltScale * 0.9;
 
+          // 4. Bullicio de Plaza Mayor, Ayuntamiento y Bares (< 120 m en XZ + horario comercial/terrazas)
+          const wallaTime = computeWallaTimeWeight(h);
+          const wallaProx = distSocial < 120 ? Math.pow(1 - distSocial / 120, 1.3) : 0;
+          const wallaAltAtten = THREE.MathUtils.clamp(1 - (camPos.y - 45) / 190, 0.15, 1.0);
+          const targetWalla = THREE.MathUtils.clamp(wallaTime * wallaProx * wallaAltAtten * 0.38, 0, 0.42);
+
           lastLevels = {
             river: +targetRiver.toFixed(3),
             pine: +targetPine.toFixed(3),
             day: +targetDay.toFixed(3),
             night: +targetNight.toFixed(3),
+            walla: +targetWalla.toFixed(3),
             churchDist: Math.round(distChurch),
-            riverDist: Math.round(distRiver)
+            riverDist: Math.round(distRiver),
+            socialDist: Math.round(distSocial),
+            ultimaHoraEntera,
+            lastBellCount,
+            lastBellAtMs
           };
 
           if (!enabled || !ctx || !initialized) return;
@@ -5231,17 +5440,19 @@ out tags geom;`;
           pineGain.gain.setTargetAtTime(targetPine, now, 0.3);
           dayGain.gain.setTargetAtTime(targetDay, now, 0.3);
           nightGain.gain.setTargetAtTime(targetNight, now, 0.3);
+          wallaGain.gain.setTargetAtTime(targetWalla, now, 0.3);
         }
 
-        function onSolarHourChanged(prevHour, nextHour) {
-          if (!enabled || !ctx || !initialized) return;
-          const crossed = Math.floor(prevHour + 1e-4) !== Math.floor(nextHour + 1e-4);
-          if (crossed && performance.now() - lastSliderBellTimestamp > 320) {
-            lastSliderBellTimestamp = performance.now();
-            lastBellTimestamp = lastSliderBellTimestamp;
-            ringBell();
+        function onSolarHourChanged(nuevaHora) {
+          const nuevaHoraEntera = Math.floor(nuevaHora);
+          if (nuevaHoraEntera !== ultimaHoraEntera) {
+            ultimaHoraEntera = nuevaHoraEntera;
+            if (enabled && ctx && initialized) {
+              lastBellTimestamp = performance.now();
+              tocarCampana(computeBellCountForHour(nuevaHoraEntera));
+            }
           }
-          update(camera.position, nextHour);
+          update(camera.position, nuevaHora);
         }
 
         function setEnabled(next) {
@@ -5256,6 +5467,7 @@ out tags geom;`;
 
           if (enabled) {
             initGraph();
+            ultimaHoraEntera = Math.floor(state.hour);
             if (ctx) {
               if (ctx.state === 'suspended') {
                 ctx.resume().catch(() => {});
@@ -5265,11 +5477,14 @@ out tags geom;`;
               scheduleNatureTimers();
             }
           } else {
+            cancelBellSequence();
             if (birdTimer) clearTimeout(birdTimer);
             if (cricketTimer) clearTimeout(cricketTimer);
+            if (clinkTimer) clearTimeout(clinkTimer);
             if (spatialTimer) clearInterval(spatialTimer);
             birdTimer = null;
             cricketTimer = null;
+            clinkTimer = null;
             spatialTimer = null;
             if (ctx && masterGain) {
               masterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
@@ -5287,7 +5502,8 @@ out tags geom;`;
           isEnabled: () => enabled,
           update,
           onSolarHourChanged,
-          ringBell,
+          tocarCampana,
+          ringBell: () => tocarCampana(1),
           getState: () => ({
             enabled,
             contextState: ctx ? ctx.state : 'uninitialized',
@@ -5339,7 +5555,7 @@ out tags geom;`;
           pl.intensity = nightGlow * 36;
         }
 
-        PaisajeSonoro.onSolarHourChanged(prevHour, hour);
+        PaisajeSonoro.onSolarHourChanged(hour);
         requestRender();
       }
 
