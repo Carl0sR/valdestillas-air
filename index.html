@@ -838,7 +838,7 @@
       }
     </style>
   </head>
-  <body data-state="loading" data-view="ortho" data-camera="orbit">
+  <body data-state="loading" data-camera="orbit">
     <div id="canvas-container" data-testid="valdestillas-canvas"></div>
     <div id="labels-layer" aria-hidden="true"></div>
 
@@ -887,16 +887,6 @@
       >▾ Ocultar controles</button>
 
       <div id="dock-panel" class="dock-panel">
-        <!-- Modo visual -->
-        <div class="dock-group" role="group" aria-label="Estilo visual del terreno y edificios">
-          <div class="segmented">
-            <button id="btn-mode-ortho" class="seg-btn active" type="button" aria-pressed="true">Ortofoto Real</button>
-            <button id="btn-mode-white" class="seg-btn" type="button" aria-pressed="false">Maqueta Blanca</button>
-          </div>
-        </div>
-
-        <div class="dock-divider" aria-hidden="true"></div>
-
         <!-- Modo de cámara -->
         <div class="dock-group" role="group" aria-label="Modo de cámara">
           <div class="segmented">
@@ -938,9 +928,8 @@
 
         <div class="dock-divider" aria-hidden="true"></div>
 
-        <!-- Atmósfera y etiquetas -->
-        <div class="dock-group" role="group" aria-label="Atmósfera y etiquetas">
-          <button id="btn-toggle-fog" class="toggle-btn active" type="button" aria-pressed="true" title="Niebla del Duero/Adaja">Niebla</button>
+        <!-- Etiquetas -->
+        <div class="dock-group" role="group" aria-label="Etiquetas">
           <button id="btn-toggle-labels" class="toggle-btn active" type="button" aria-pressed="true">Etiquetas</button>
         </div>
       </div>
@@ -983,9 +972,9 @@
         </div>
 
         <div class="modal-section">
-          <h3>Modos visuales y atmósfera</h3>
+          <h3>Ortofoto e iluminación solar</h3>
           <p>
-            Alterna entre la <strong>Ortofoto Real</strong> (servicio oficial WMS PNOA 1.3.0 del IGN) y la <strong>Maqueta Blanca Arquitectónica</strong>. El control solar recorre las 24 horas con sombras suaves, niebla del Duero/Adaja y encendido nocturno en farolas, vidrieras y ventanas.
+            El terreno muestra siempre la <strong>Ortofoto Real</strong> oficial (servicio WMS PNOA 1.3.0 del IGN). El control solar recorre las 24 horas con sombras suaves y encendido nocturno en farolas, vidrieras y ventanas.
           </p>
         </div>
 
@@ -1269,8 +1258,6 @@
         modeHint: document.getElementById('mode-hint'),
         dockWrapper: document.getElementById('dock-wrapper'),
         btnDockToggle: document.getElementById('btn-dock-toggle'),
-        btnModeOrtho: document.getElementById('btn-mode-ortho'),
-        btnModeWhite: document.getElementById('btn-mode-white'),
         btnCamOrbit: document.getElementById('btn-cam-orbit'),
         btnCamWalk: document.getElementById('btn-cam-walk'),
         btnCamFly: document.getElementById('btn-cam-fly'),
@@ -1282,7 +1269,6 @@
         btnViewStation: document.getElementById('btn-view-station'),
         solarSlider: document.getElementById('solar-slider'),
         timeReadout: document.getElementById('time-readout'),
-        btnToggleFog: document.getElementById('btn-toggle-fog'),
         btnToggleLabels: document.getElementById('btn-toggle-labels'),
         btnInfo: document.getElementById('btn-info'),
         infoModal: document.getElementById('info-modal'),
@@ -2156,7 +2142,6 @@ out tags geom;`;
 
       scene = new THREE.Scene();
       scene.background = new THREE.Color('#8cb7dc');
-      scene.fog = new THREE.FogExp2('#8cb7dc', 0.00032);
 
       // Entorno procedural studio para reflejos PBR reales (bronce, cristal, metales)
       const pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -2249,11 +2234,6 @@ out tags geom;`;
           roughness: 0.94,
           metalness: 0.0
         }),
-        terrainWhite: new THREE.MeshStandardMaterial({
-          color: 0xebe8e1,
-          roughness: 0.96,
-          metalness: 0.0
-        }),
         outerSkirt: new THREE.MeshStandardMaterial({
           color: 0xc2b99b,
           roughness: 0.98,
@@ -2271,11 +2251,6 @@ out tags geom;`;
           roughness: 0.86,
           metalness: 0.0
         }),
-        wallWhite: new THREE.MeshStandardMaterial({
-          color: 0xf7f5f0,
-          roughness: 0.88,
-          metalness: 0.0
-        }),
         roofOrtho: new THREE.MeshStandardMaterial({
           color: 0xffffff,
           map: roofTex,
@@ -2284,11 +2259,6 @@ out tags geom;`;
           vertexColors: true,
           roughness: 0.76,
           metalness: 0.04
-        }),
-        roofWhite: new THREE.MeshStandardMaterial({
-          color: 0xe3dfd6,
-          roughness: 0.85,
-          metalness: 0.0
         }),
         flatRoofOrtho: new THREE.MeshStandardMaterial({
           color: 0xffffff,
@@ -2299,11 +2269,6 @@ out tags geom;`;
           roughness: 0.84,
           metalness: 0.02
         }),
-        flatRoofWhite: new THREE.MeshStandardMaterial({
-          color: 0xdfdbd2,
-          roughness: 0.9,
-          metalness: 0.0
-        }),
         roadOrtho: new THREE.MeshStandardMaterial({
           color: 0x454a52,
           roughness: 0.94,
@@ -2311,14 +2276,6 @@ out tags geom;`;
           transparent: true,
           opacity: 0.36,
           depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: -1
-        }),
-        roadWhite: new THREE.MeshStandardMaterial({
-          color: 0xc2c6ca,
-          roughness: 0.94,
-          metalness: 0.0,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1
@@ -2333,19 +2290,6 @@ out tags geom;`;
           polygonOffset: true,
           polygonOffsetFactor: -2,
           polygonOffsetUnits: -2
-        }),
-        plazaPavingWhite: new THREE.MeshStandardMaterial({
-          color: 0xe6e3dc,
-          roughness: 0.92,
-          metalness: 0.0,
-          polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2
-        }),
-        edgeWhite: new THREE.LineBasicMaterial({
-          color: 0x625e57,
-          transparent: true,
-          opacity: 0.44
         }),
         stone: new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.88, metalness: 0.0 }),
         stoneDark: new THREE.MeshStandardMaterial({ color: 0xbcae97, roughness: 0.90, metalness: 0.0 }),
@@ -2378,7 +2322,6 @@ out tags geom;`;
         }),
         trunk: new THREE.MeshStandardMaterial({ color: 0x6b5139, roughness: 0.92, metalness: 0.0 }),
         foliage: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0 }),
-        foliageWhite: new THREE.MeshStandardMaterial({ color: 0xdcded8, roughness: 0.90, metalness: 0.0 }),
         shrub: new THREE.MeshStandardMaterial({ color: 0x4d6b3b, roughness: 0.88, metalness: 0.0 }),
         water: new THREE.MeshStandardMaterial({
           color: 0x3b7a8c,
@@ -2390,14 +2333,6 @@ out tags geom;`;
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1
         }),
-        waterWhite: new THREE.MeshStandardMaterial({
-          color: 0xc2d0d8,
-          roughness: 0.35,
-          metalness: 0.25,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: -1
-        }),
         greenAreaOrtho: new THREE.MeshStandardMaterial({
           color: 0x5c7d48,
           roughness: 0.95,
@@ -2405,14 +2340,6 @@ out tags geom;`;
           transparent: true,
           opacity: 0.22,
           depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: -1
-        }),
-        greenAreaWhite: new THREE.MeshStandardMaterial({
-          color: 0xd6d8d0,
-          roughness: 0.96,
-          metalness: 0.0,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1
@@ -2437,7 +2364,7 @@ out tags geom;`;
       outerSkirt.receiveShadow = true;
       scene.add(outerSkirt);
 
-      // Plano base 2.100 x 2.100 m (PNOA oficial / maqueta blanca)
+      // Plano base 2.100 x 2.100 m (Ortofoto oficial PNOA)
       const terrainMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(AREA_SIZE, AREA_SIZE),
         materials.terrainOrtho
@@ -2447,16 +2374,7 @@ out tags geom;`;
       terrainMesh.receiveShadow = true;
       scene.add(terrainMesh);
 
-      // Zócalo discreto bajo el tablero 1.200x1.200 (se aprecia en Maqueta Blanca)
-      const plinthBorder = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(AREA_SIZE, 1.6, AREA_SIZE)),
-        new THREE.LineBasicMaterial({ color: 0x7a766d, transparent: true, opacity: 0.45 })
-      );
-      plinthBorder.position.y = -0.8;
-      plinthBorder.visible = false;
-      scene.add(plinthBorder);
-
-      // Referencias de estado de geometría para cambios instantáneos y colisiones
+      // Referencias de estado de geometría y colisiones
       const sceneRefs = {
         wallsMesh: null,
         roofsMesh: null,
@@ -2466,19 +2384,14 @@ out tags geom;`;
         waterMesh: null,
         greenMesh: null,
         railGroup: null,
-        edgesMesh: null,
         plazaPaving: null,
         plazaCenter: new THREE.Vector3(44.9, 0, 538.1),
         plazaGroup: null,
         stationGroup: null,
         pineTrunks: null,
         pineCrowns: null,
-        pineColorsOrtho: null,
-        pineColorsWhite: null,
         riparianTrunks: null,
         riparianCrowns: null,
-        riparianColorsOrtho: null,
-        riparianColorsWhite: null,
         churchGroup: null,
         townhallGroup: null,
         colliders: [],
@@ -2771,8 +2684,7 @@ out tags geom;`;
         group.name = 'Iglesia de Nuestra Señora del Milagro';
         group.position.set(x, 0, z);
         group.rotation.y = rotY;
-        const orthoMats = [];
-        const track = (mesh, mat) => { orthoMats.push({ mesh, mat }); return mesh; };
+        const track = (mesh) => mesh;
 
         const naveRoofMat = new THREE.MeshStandardMaterial({
           color: 0xb65e3d, map: roofTex, bumpMap: roofBumpTex, bumpScale: 0.14, roughness: 0.76, metalness: 0.04
@@ -2940,7 +2852,6 @@ out tags geom;`;
         portalDoor.position.set(-14.74, 2.55, 0);
         group.add(track(portalDoor, materials.wood));
 
-        group.userData = { orthoMats };
         return group;
       }
 
@@ -2950,8 +2861,7 @@ out tags geom;`;
         group.name = 'Ayuntamiento de Valdestillas';
         group.position.set(x, 0, z);
         group.rotation.y = rotY;
-        const orthoMats = [];
-        const track = (mesh, mat) => { orthoMats.push({ mesh, mat }); return mesh; };
+        const track = (mesh) => mesh;
 
         const thRoofMat = new THREE.MeshStandardMaterial({
           color: 0xb15737, map: roofTex, bumpMap: roofBumpTex, bumpScale: 0.13, roughness: 0.76, metalness: 0.04
@@ -3068,7 +2978,6 @@ out tags geom;`;
         thRoof.castShadow = !isSoftwareGl; thRoof.receiveShadow = true;
         group.add(track(thRoof, thRoofMat));
 
-        group.userData = { orthoMats };
         return group;
       }
 
@@ -3076,8 +2985,7 @@ out tags geom;`;
       function createPlazaMayorEnsemble(cx, cz) {
         const plazaGroup = new THREE.Group();
         plazaGroup.name = 'Plaza Mayor';
-        const orthoMats = [];
-        const track = (mesh, mat) => { orthoMats.push({ mesh, mat }); return mesh; };
+        const track = (mesh) => mesh;
 
         const paving = new THREE.Mesh(
           new THREE.BoxGeometry(34, 0.08, 24),
@@ -3203,7 +3111,6 @@ out tags geom;`;
         scene.add(pl1, pl2);
         sceneRefs.lanternLights.push(pl1, pl2);
 
-        plazaGroup.userData = { orthoMats };
         sceneRefs.plazaGroup = plazaGroup;
         return plazaGroup;
       }
@@ -3336,18 +3243,14 @@ out tags geom;`;
             }
           }
         }
-        const orthoMats = [];
         if (ballastGeos.length > 0) {
           const ballastMesh = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(ballastGeos, false), materials.railBallast);
           group.add(ballastMesh);
-          orthoMats.push({ mesh: ballastMesh, mat: materials.railBallast });
         }
         if (railGeos.length > 0) {
           const railMesh = new THREE.Mesh(BufferGeometryUtils.mergeGeometries(railGeos, false), materials.railSteel);
           group.add(railMesh);
-          orthoMats.push({ mesh: railMesh, mat: materials.railSteel });
         }
-        group.userData = { orthoMats };
         return group;
       }
 
@@ -3357,8 +3260,7 @@ out tags geom;`;
         group.name = 'Estación de Valdestillas';
         group.position.set(x, 0, z);
         group.rotation.y = rotY;
-        const orthoMats = [];
-        const track = (m, mat) => { orthoMats.push({ mesh: m, mat }); return m; };
+        const track = (m) => m;
 
         // Zócalo pétreo
         const base = new THREE.Mesh(new THREE.BoxGeometry(10.9, 0.9, 7.0), materials.stoneDark);
@@ -3437,7 +3339,6 @@ out tags geom;`;
         clock.position.set(0, 6.25, -3.4);
         group.add(clock);
 
-        group.userData = { orthoMats };
         return group;
       }
 
@@ -3539,7 +3440,7 @@ out tags geom;`;
           }
         }
 
-        const buildSpeciesMesh = (list, trunkGeo, crownGeo, palette, whiteHex) => {
+        const buildSpeciesMesh = (list, trunkGeo, crownGeo, palette) => {
           if (list.length === 0) return null;
           const trunks = new THREE.InstancedMesh(trunkGeo, materials.trunk, list.length);
           const crowns = new THREE.InstancedMesh(crownGeo, materials.foliage, list.length);
@@ -3547,10 +3448,7 @@ out tags geom;`;
           crowns.castShadow = !isSoftwareGl;
           crowns.receiveShadow = true;
           const dummy = new THREE.Object3D();
-          const orthoColors = new Float32Array(list.length * 3);
-          const whiteColors = new Float32Array(list.length * 3);
           const color = new THREE.Color();
-          const whiteCol = new THREE.Color(whiteHex);
           list.forEach((t, i) => {
             dummy.position.set(t.x, 0, t.z);
             dummy.rotation.set(0, rnd() * Math.PI * 2, 0);
@@ -3559,15 +3457,13 @@ out tags geom;`;
             trunks.setMatrixAt(i, dummy.matrix);
             crowns.setMatrixAt(i, dummy.matrix);
             color.set(palette[Math.floor(rnd() * palette.length)]);
-            orthoColors[i * 3] = color.r; orthoColors[i * 3 + 1] = color.g; orthoColors[i * 3 + 2] = color.b;
-            whiteColors[i * 3] = whiteCol.r; whiteColors[i * 3 + 1] = whiteCol.g; whiteColors[i * 3 + 2] = whiteCol.b;
             crowns.setColorAt(i, color);
           });
           trunks.computeBoundingSphere();
           crowns.computeBoundingSphere();
           if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
           treeGroup.add(trunks, crowns);
-          return { trunks, crowns, orthoColors, whiteColors };
+          return { trunks, crowns };
         };
 
         // Especie A: Pino piñonero castellano (copa aparasolada 3 lóbulos)
@@ -3580,12 +3476,10 @@ out tags geom;`;
           normalizeForMerge(lM, null), normalizeForMerge(lA, null), normalizeForMerge(lB, null)
         ], false);
         lM.dispose(); lA.dispose(); lB.dispose();
-        const pineRes = buildSpeciesMesh(pineCandidates, pTrunk, pCrown, ['#3f5c35', '#4c6b3d', '#37502f', '#547344', '#466139'], '#dad8d1');
+        const pineRes = buildSpeciesMesh(pineCandidates, pTrunk, pCrown, ['#3f5c35', '#4c6b3d', '#37502f', '#547344', '#466139']);
         if (pineRes) {
           sceneRefs.pineTrunks = pineRes.trunks;
           sceneRefs.pineCrowns = pineRes.crowns;
-          sceneRefs.pineColorsOrtho = pineRes.orthoColors;
-          sceneRefs.pineColorsWhite = pineRes.whiteColors;
         }
 
         // Especie B: Árbol de ribera (chopo / fresno estilizado junto al Adaja)
@@ -3597,12 +3491,10 @@ out tags geom;`;
           normalizeForMerge(rA, null), normalizeForMerge(rB, null)
         ], false);
         rA.dispose(); rB.dispose();
-        const ripRes = buildSpeciesMesh(riparianCandidates, rTrunk, rCrown, ['#5e7d3d', '#6d8d45', '#4f6e34', '#7b994c', '#58783c'], '#d5d9d0');
+        const ripRes = buildSpeciesMesh(riparianCandidates, rTrunk, rCrown, ['#5e7d3d', '#6d8d45', '#4f6e34', '#7b994c', '#58783c']);
         if (ripRes) {
           sceneRefs.riparianTrunks = ripRes.trunks;
           sceneRefs.riparianCrowns = ripRes.crowns;
-          sceneRefs.riparianColorsOrtho = ripRes.orthoColors;
-          sceneRefs.riparianColorsWhite = ripRes.whiteColors;
         }
 
         return treeGroup;
@@ -3623,7 +3515,6 @@ out tags geom;`;
         sceneRefs.waterMesh = null;
         sceneRefs.greenMesh = null;
         sceneRefs.railGroup = null;
-        sceneRefs.edgesMesh = null;
         sceneRefs.churchGroup = null;
         sceneRefs.townhallGroup = null;
         sceneRefs.stationGroup = null;
@@ -3745,13 +3636,6 @@ out tags geom;`;
           wallsMesh.receiveShadow = true;
           cityGroup.add(wallsMesh);
           sceneRefs.wallsMesh = wallsMesh;
-
-          // Contornos limpios para el modo Maqueta Blanca Arquitectónica
-          const edgesGeo = new THREE.EdgesGeometry(mergedWalls, 26);
-          const edgesMesh = new THREE.LineSegments(edgesGeo, materials.edgeWhite);
-          edgesMesh.visible = false;
-          cityGroup.add(edgesMesh);
-          sceneRefs.edgesMesh = edgesMesh;
 
           wallGeos.forEach(g => g.dispose());
         }
@@ -3933,10 +3817,8 @@ out tags geom;`;
        *  8. ESTADO INTERACTIVO, CÁMARAS, PASEO, VUELO Y CONTROLES
        * ══════════════════════════════════════════════════════════════════ */
       const state = {
-        visualMode: 'ortho',   // 'ortho' | 'white'
         cameraMode: 'orbit',   // 'orbit' | 'walk' | 'fly'
         hour: 11.2,
-        fogEnabled: true,
         labelsEnabled: true,
         dockCollapsed: false,
         walkYaw: -0.35,
@@ -3952,55 +3834,6 @@ out tags geom;`;
       const _vec3A = new THREE.Vector3();
       const _vec3B = new THREE.Vector3();
       const _projVec = new THREE.Vector3();
-
-      function applyVisualMode(mode) {
-        state.visualMode = mode;
-        const isWhite = mode === 'white';
-        document.body.dataset.view = mode;
-
-        dom.btnModeOrtho.classList.toggle('active', !isWhite);
-        dom.btnModeOrtho.setAttribute('aria-pressed', String(!isWhite));
-        dom.btnModeWhite.classList.toggle('active', isWhite);
-        dom.btnModeWhite.setAttribute('aria-pressed', String(isWhite));
-
-        terrainMesh.material = isWhite ? materials.terrainWhite : materials.terrainOrtho;
-        outerSkirt.material = isWhite ? materials.terrainWhite : materials.outerSkirt;
-        plinthBorder.visible = isWhite;
-
-        if (sceneRefs.wallsMesh) sceneRefs.wallsMesh.material = isWhite ? materials.wallWhite : materials.wallOrtho;
-        if (sceneRefs.roofsMesh) sceneRefs.roofsMesh.material = isWhite ? materials.roofWhite : materials.roofOrtho;
-        if (sceneRefs.flatRoofsMesh) sceneRefs.flatRoofsMesh.material = isWhite ? materials.flatRoofWhite : materials.flatRoofOrtho;
-        if (sceneRefs.roadsMesh) sceneRefs.roadsMesh.material = isWhite ? materials.roadWhite : materials.roadOrtho;
-        if (sceneRefs.riverMesh) sceneRefs.riverMesh.material = isWhite ? materials.waterWhite : materials.water;
-        if (sceneRefs.waterMesh) sceneRefs.waterMesh.material = isWhite ? materials.waterWhite : materials.water;
-        if (sceneRefs.greenMesh) sceneRefs.greenMesh.material = isWhite ? materials.greenAreaWhite : materials.greenAreaOrtho;
-        if (sceneRefs.edgesMesh) sceneRefs.edgesMesh.visible = isWhite;
-        if (sceneRefs.plazaPaving) sceneRefs.plazaPaving.material = isWhite ? materials.plazaPavingWhite : materials.plazaPavingOrtho;
-        for (const [trunksRef, crownsRef, colOrtho, colWhite] of [
-          [sceneRefs.pineTrunks, sceneRefs.pineCrowns, sceneRefs.pineColorsOrtho, sceneRefs.pineColorsWhite],
-          [sceneRefs.riparianTrunks, sceneRefs.riparianCrowns, sceneRefs.riparianColorsOrtho, sceneRefs.riparianColorsWhite]
-        ]) {
-          if (crownsRef) {
-            crownsRef.material = isWhite ? materials.foliageWhite : materials.foliage;
-            const colors = isWhite ? colWhite : colOrtho;
-            if (colors && crownsRef.instanceColor) {
-              crownsRef.instanceColor.array.set(colors);
-              crownsRef.instanceColor.needsUpdate = true;
-            }
-          }
-          if (trunksRef) trunksRef.material = isWhite ? materials.flatRoofWhite : materials.trunk;
-        }
-
-        // Hitos arquitectónicos, trazado ferroviario y mobiliario de la Plaza Mayor se unifican en Maqueta Blanca
-        for (const landmark of [sceneRefs.churchGroup, sceneRefs.townhallGroup, sceneRefs.plazaGroup, sceneRefs.stationGroup, sceneRefs.railGroup]) {
-          if (!landmark?.userData?.orthoMats) continue;
-          for (const entry of landmark.userData.orthoMats) {
-            entry.mesh.material = isWhite ? materials.wallWhite : entry.mat;
-          }
-        }
-
-        requestRender();
-      }
 
       function applySolarTime(hour) {
         state.hour = hour;
@@ -4022,10 +3855,6 @@ out tags geom;`;
         sunDisc.material.color.copy(s.sunColor);
 
         scene.background.copy(s.skyColor);
-        if (scene.fog) {
-          scene.fog.color.copy(s.skyColor);
-          scene.fog.density = state.fogEnabled ? 0.00032 : 0.0;
-        }
         scene.environmentIntensity = s.envIntensity;
         renderer.toneMappingExposure = s.exposure;
 
@@ -4367,9 +4196,6 @@ out tags geom;`;
       /* ══════════════════════════════════════════════════════════════════
        *  10. EVENTOS UI, TECLADO, MIRADA TÁCTIL Y JOYSTICK VIRTUAL
        * ══════════════════════════════════════════════════════════════════ */
-      dom.btnModeOrtho.addEventListener('click', () => applyVisualMode('ortho'));
-      dom.btnModeWhite.addEventListener('click', () => applyVisualMode('white'));
-
       dom.btnCamOrbit.addEventListener('click', () => setCameraMode('orbit'));
       dom.btnCamWalk.addEventListener('click', () => setCameraMode('walk'));
       dom.btnCamFly.addEventListener('click', () => setCameraMode('fly'));
@@ -4382,13 +4208,6 @@ out tags geom;`;
 
       dom.solarSlider.addEventListener('input', (e) => {
         applySolarTime(parseFloat(e.target.value));
-      });
-
-      dom.btnToggleFog.addEventListener('click', () => {
-        state.fogEnabled = !state.fogEnabled;
-        dom.btnToggleFog.classList.toggle('active', state.fogEnabled);
-        dom.btnToggleFog.setAttribute('aria-pressed', String(state.fogEnabled));
-        applySolarTime(state.hour);
       });
 
       dom.btnToggleLabels.addEventListener('click', () => {
