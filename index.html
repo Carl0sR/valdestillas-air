@@ -4264,6 +4264,18 @@ out tags geom;`;
           categoryLabel: 'Entorno Natural',
           isMajor: true,
           desc: 'Masa forestal de pino piñonero característica de Tierra de Pinares que abraza el margen oriental del valle del río Adaja.'
+        },
+        {
+          id: 'curated-calle-medina-48',
+          name: 'Calle Medina 48',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 7,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Vivienda tradicional de la Calle Medina 48 representada mediante un modelo 3D fotorrealista.'
         }
       ];
 
@@ -4567,6 +4579,7 @@ out tags geom;`;
         };
         const plazaPos = plazaPosReal;
         const stationRealPos = geoToSceneLocal(41.4887149, -4.7729458);
+        const medina48Pos = geoToSceneLocal(41.47135, -4.77455);
 
         // 1. Volúmenes reales completos del Catastro de Valdestillas (2.263 BuildingParts)
         const useCatastro = Array.isArray(CATASTRO_PARTS) && CATASTRO_PARTS.length > 50;
@@ -4588,6 +4601,8 @@ out tags geom;`;
             if (Math.hypot(cx - churchPos.x, cz - churchPos.z) < 15 && absArea > 200) continue;
             if (Math.hypot(cx - townhallPos.x, cz - townhallPos.z) < 11) continue;
             if (Math.hypot(cx - stationRealPos.x, cz - stationRealPos.z) < 6.5 && floors >= 2) continue;
+            // Excluir solo el edificio procedural bajo el modelo fotorrealista de Calle Medina 48
+            if (Math.hypot(cx - medina48Pos.x, cz - medina48Pos.z) < 10) continue;
 
             const height = floors > 0 ? Math.max(3.0, floors * 3.1) : 2.9;
             const tintWall = wallPalette[Math.floor(rnd() * wallPalette.length)];
@@ -4605,6 +4620,9 @@ out tags geom;`;
           // Respaldo OSM si no existieran partes catastrales
           for (const b of data.buildings) {
             if (churchBuilding && b.id === churchBuilding.id) continue;
+            // Excluir solo el edificio procedural bajo el modelo fotorrealista de Calle Medina 48
+            if (typeof b.cx === 'number' && typeof b.cz === 'number' &&
+                Math.hypot(b.cx - medina48Pos.x, b.cz - medina48Pos.z) < 10) continue;
             const tintWall = wallPalette[Math.floor(rnd() * wallPalette.length)];
             const tintRoof = roofPalette[Math.floor(rnd() * roofPalette.length)];
             const isPitched = b.area < 460 && b.height <= 14.5 && b.building !== 'warehouse' && b.building !== 'industrial';
@@ -6527,6 +6545,42 @@ out tags geom;`;
         setTimeout(() => {
           dom.loadingOverlay.classList.add('hidden');
         }, AUTOSTART ? 0 : 280);
+
+        // Modelo 3D fotorrealista de Calle Medina 48: carga aislada para no bloquear nunca la app
+        (async () => {
+          try {
+            // Misma versión y CDN que el importmap: three@0.170.0 (jsDelivr) vía "three/addons/"
+            const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+            const loader = new GLTFLoader();
+            const pos = geoToSceneLocal(41.47135, -4.77455);
+            loader.load(
+              './calle_medina_48.glb',
+              (gltf) => {
+                try {
+                  const model = gltf.scene;
+                  model.position.set(pos.x, 0, pos.z);
+                  model.rotation.y = THREE.MathUtils.degToRad(135);
+                  model.traverse((child) => {
+                    if (child.isMesh) {
+                      child.castShadow = !isSoftwareGl;
+                      child.receiveShadow = true;
+                    }
+                  });
+                  scene.add(model);
+                  requestRender();
+                } catch (err) {
+                  console.error('Error al integrar el modelo Calle Medina 48:', err);
+                }
+              },
+              undefined,
+              (err) => {
+                console.error('No se pudo cargar ./calle_medina_48.glb:', err);
+              }
+            );
+          } catch (e) {
+            console.error('No se pudo importar GLTFLoader para Calle Medina 48:', e);
+          }
+        })();
       }
 
       window.__valdestillasDebug = () => ({
