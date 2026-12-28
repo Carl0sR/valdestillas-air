@@ -1562,6 +1562,12 @@
       const METERS_PER_DEG_LON = METERS_PER_DEG_LAT * COS_LAT;
       const CACHE_KEY = 'valdestillas_osm_v4'; // v4: nuevo cuadrante de 2.800 x 2.800 m (descarta caché recortada v3)
 
+      // Calle Medina 48 — ficha catastral 2030004UL5923S0001UY
+      // EPSG:25830 (ETRS89 Huso 30N): X = 351898.0, Y = 4592790.0 -> EPSG:4326 exacto:
+      const MEDINA48_LAT = 41.47304374;
+      const MEDINA48_LON = -4.77369714;
+      const MEDINA48_MATCH_RADIUS = 12; // radio máximo (m) para localizar el polígono real más cercano
+
       const OVERPASS_ENDPOINTS = [
         'https://overpass-api.de/api/interpreter',
         'https://overpass.kumi.systems/api/interpreter',
@@ -4283,8 +4289,8 @@ out tags geom;`;
           id: 'curated-calle-medina-48',
           name: 'Calle Medina 48',
           shortName: 'Calle Medina 48',
-          lat: 41.47135,
-          lon: -4.77455,
+          lat: MEDINA48_LAT,
+          lon: MEDINA48_LON,
           buildingHeight: 7,
           category: 'patrimonio',
           categoryLabel: 'Residencial',
@@ -4593,11 +4599,141 @@ out tags geom;`;
         };
         const plazaPos = plazaPosReal;
         const stationRealPos = geoToSceneLocal(41.4887149, -4.7729458);
-        const medina48Pos = geoToSceneLocal(41.47135, -4.77455);
+        const medina48ExactPos = geoToSceneLocal(MEDINA48_LAT, MEDINA48_LON);
 
         // 1. Volúmenes reales completos del Catastro de Valdestillas (2.263 BuildingParts)
         const useCatastro = Array.isArray(CATASTRO_PARTS) && CATASTRO_PARTS.length > 50;
         let renderedCount = 0;
+
+        // Calle Medina 48: localizar el polígono real cuyo centroide esté más cerca de la ficha
+        // catastral (radio máximo 12 m). Se usará su centro exacto para colocar el GLB y se
+        // excluirá únicamente ese polígono de la extrusión procedural.
+        let medina48PartIndex = -1;
+        let medina48Building = null;
+        let medina48Polygon = null;
+        {
+          let bestDist = MEDINA48_MATCH_RADIUS;
+          if (useCatastro) {
+            for (let i = 0; i < CATASTRO_PARTS.length; i++) {
+              const flatPts = CATASTRO_PARTS[i][1];
+              if (!Array.isArray(flatPts) || flatPts.length < 6) continue;
+              const pts = [];
+              for (let k = 0; k < flatPts.length; k += 2) pts.push({ x: flatPts[k], z: flatPts[k + 1] });
+              const { area, cx, cz } = polygonAreaAndCentroid(pts);
+              if (Math.abs(area) < 4) continue;
+              const d = Math.hypot(cx - medina48ExactPos.x, cz - medina48ExactPos.z);
+              if (d <= bestDist) {
+                bestDist = d;
+                medina48PartIndex = i;
+                medina48Polygon = { cx, cz, pts: pts.map(p => [p.x, p.z]) };
+              }
+            }
+          } else if (Array.isArray(data.buildings)) {
+            for (const b of data.buildings) {
+              if (!Array.isArray(b.pts) || b.pts.length < 3) continue;
+              const { cx, cz } = polygonAreaAndCentroid(b.pts.map(([x, z]) => ({ x, z })));
+              const d = Math.hypot(cx - medina48ExactPos.x, cz - medina48ExactPos.z);
+              if (d <= bestDist) {
+                bestDist = d;
+                medina48Building = b;
+                medina48Polygon = { cx, cz, pts: b.pts };
+              }
+            }
+          }
+        }
+
+        // Centro exacto del polígono (o coordenada de la ficha si no hay polígono en 12 m) y
+        // orientación de la fachada paralela a Calle Medina, mirando hacia la calle.
+        const medina48Anchor = medina48Polygon
+          ? { x: medina48Polygon.cx, z: medina48Polygon.cz }
+          : { x: medina48ExactPos.x, z: medina48ExactPos.z };
+        let medina48RotationY = THREE.MathUtils.degToRad(45.6);
+        let medina48FacadeWidth = 0;
+        {
+          // Segmento de Calle Medina (o de la vía más cercana) más próximo al edificio
+          let bestRoad = null;
+          const medinaRoads = (data.roads || []).filter(r => /medina/i.test(r.name || '') && Array.isArray(r.pts) && r.pts.length >= 2);
+          const roadSets = [];
+          if (medinaRoads.length > 0) roadSets.push(medinaRoads);
+          if (Array.isArray(data.roads)) roadSets.push(data.roads);
+          for (const roads of roadSets) {
+            for (const r of roads) {
+              if (!r || !Array.isArray(r.pts) || r.pts.length < 2) continue;
+              for (let i = 0; i < r.pts.length - 1; i++) {
+                const ax = r.pts[i][0], az = r.pts[i][1];
+                const bx = r.pts[i + 1][0], bz = r.pts[i + 1][1];
+                const vx = bx - ax, vz = bz - az;
+                const l2 = vx * vx + vz * vz;
+                if (l2 < 0.25) continue;
+                const t = Math.max(0, Math.min(1, ((medina48Anchor.x - ax) * vx + (medina48Anchor.z - az) * vz) / l2));
+                const px = ax + vx * t, pz = az + vz * t;
+                const dist = Math.hypot(medina48Anchor.x - px, medina48Anchor.z - pz);
+                if (!bestRoad || dist < bestRoad.dist) {
+                  const len = Math.sqrt(l2);
+                  bestRoad = { px, pz, dx: vx / len, dz: vz / len, dist };
+                }
+              }
+            }
+            if (bestRoad) break;
+          }
+
+          if (bestRoad) {
+            // Dirección hacia la calle: normal de la fachada (+Z local del GLB)
+            let nx = bestRoad.px - medina48Anchor.x;
+            let nz = bestRoad.pz - medina48Anchor.z;
+            const nLen = Math.hypot(nx, nz);
+            if (nLen > 0.01) {
+              nx /= nLen; nz /= nLen;
+            } else {
+              nx = bestRoad.dz; nz = -bestRoad.dx;
+            }
+            // Afinar con la arista del polígono paralela a la calle más próxima al vial (fachada)
+            if (medina48Polygon && medina48Polygon.pts.length >= 3) {
+              const pts = medina48Polygon.pts;
+              let bestEdge = null;
+              for (let i = 0; i < pts.length; i++) {
+                const [ax, az] = pts[i];
+                const [bx, bz] = pts[(i + 1) % pts.length];
+                const ex = bx - ax, ez = bz - az;
+                const len = Math.hypot(ex, ez);
+                if (len < 1.5) continue;
+                const ux = ex / len, uz = ez / len;
+                const parallel = Math.abs(ux * bestRoad.dx + uz * bestRoad.dz);
+                if (parallel < 0.8) continue;
+                const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+                const edgeToRoad = Math.hypot(bestRoad.px - mx, bestRoad.pz - mz);
+                if (!bestEdge || edgeToRoad < bestEdge.edgeToRoad - 0.5 ||
+                    (Math.abs(edgeToRoad - bestEdge.edgeToRoad) <= 0.5 && len > bestEdge.len)) {
+                  bestEdge = { ex: ux, ez: uz, len, edgeToRoad };
+                }
+              }
+              if (bestEdge) {
+                medina48FacadeWidth = bestEdge.len;
+                let exn = bestEdge.ez, ezn = -bestEdge.ex;
+                if (exn * nx + ezn * nz < 0) { exn = -exn; ezn = -ezn; }
+                nx = exn; nz = ezn;
+              }
+            }
+            // rotation.y que lleva el +Z local del modelo (fachada) a (nx, nz)
+            medina48RotationY = Math.atan2(nx, nz);
+          }
+        }
+        // El GLB mide 11,2 m de ancho de cubierta (10,5 m de fachada), mientras que el frente
+        // real del polígono entre los vecinos 46 y 50 mide ~6,86 m. Ajustamos solo el ancho
+        // local (eje X, paralelo a la fachada) para que encaje en el frente sin invadir a los
+        // vecinos; la posición central y la profundidad del modelo no cambian.
+        const medina48ScaleX = medina48FacadeWidth > 1
+          ? Math.min(1, medina48FacadeWidth / 11.2)
+          : 1;
+        sceneRefs.medina48 = {
+          x: Number(medina48Anchor.x.toFixed(2)),
+          z: Number(medina48Anchor.z.toFixed(2)),
+          rotationY: medina48RotationY,
+          scaleX: medina48ScaleX,
+          matched: !!medina48Polygon,
+          partIndex: medina48PartIndex,
+          buildingId: medina48Building ? medina48Building.id : null
+        };
 
         if (useCatastro) {
           for (let i = 0; i < CATASTRO_PARTS.length; i++) {
@@ -4615,8 +4751,8 @@ out tags geom;`;
             if (Math.hypot(cx - churchPos.x, cz - churchPos.z) < 15 && absArea > 200) continue;
             if (Math.hypot(cx - townhallPos.x, cz - townhallPos.z) < 11) continue;
             if (Math.hypot(cx - stationRealPos.x, cz - stationRealPos.z) < 6.5 && floors >= 2) continue;
-            // Excluir solo el edificio procedural bajo el modelo fotorrealista de Calle Medina 48
-            if (Math.hypot(cx - medina48Pos.x, cz - medina48Pos.z) < 10) continue;
+            // Excluir solo el polígono real emparejado de Calle Medina 48 (modelo fotorrealista)
+            if (i === medina48PartIndex) continue;
 
             const height = floors > 0 ? Math.max(3.0, floors * 3.1) : 2.9;
             const tintWall = wallPalette[Math.floor(rnd() * wallPalette.length)];
@@ -4634,9 +4770,8 @@ out tags geom;`;
           // Respaldo OSM si no existieran partes catastrales
           for (const b of data.buildings) {
             if (churchBuilding && b.id === churchBuilding.id) continue;
-            // Excluir solo el edificio procedural bajo el modelo fotorrealista de Calle Medina 48
-            if (typeof b.cx === 'number' && typeof b.cz === 'number' &&
-                Math.hypot(b.cx - medina48Pos.x, b.cz - medina48Pos.z) < 10) continue;
+            // Excluir solo el polígono real emparejado de Calle Medina 48 (modelo fotorrealista)
+            if (medina48Building && b === medina48Building) continue;
             const tintWall = wallPalette[Math.floor(rnd() * wallPalette.length)];
             const tintRoof = roofPalette[Math.floor(rnd() * roofPalette.length)];
             const isPitched = b.area < 460 && b.height <= 14.5 && b.building !== 'warehouse' && b.building !== 'industrial';
@@ -6566,14 +6701,21 @@ out tags geom;`;
             // Misma versión y CDN que el importmap: three@0.170.0 (jsDelivr) vía "three/addons/"
             const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
             const loader = new GLTFLoader();
-            const pos = geoToSceneLocal(41.47135, -4.77455);
+            const fallbackPos = geoToSceneLocal(MEDINA48_LAT, MEDINA48_LON);
+            const placement = sceneRefs.medina48 || {
+              x: fallbackPos.x,
+              z: fallbackPos.z,
+              rotationY: THREE.MathUtils.degToRad(45.6),
+              scaleX: 1
+            };
             loader.load(
               './calle_medina_48.glb',
               (gltf) => {
                 try {
                   const model = gltf.scene;
-                  model.position.set(pos.x, 0, pos.z);
-                  model.rotation.y = THREE.MathUtils.degToRad(135);
+                  model.position.set(placement.x, 0, placement.z);
+                  model.rotation.y = placement.rotationY;
+                  model.scale.x = placement.scaleX || 1;
                   model.traverse((child) => {
                     if (child.isMesh) {
                       child.castShadow = !isSoftwareGl;
@@ -6606,6 +6748,7 @@ out tags geom;`;
         poisVisible: state.poisVisible,
         poiCount: PUNTOS_INTERES.length,
         visiblePoiCount: sceneRefs.visiblePoiCount || 0,
+        medina48: sceneRefs.medina48 || null,
         selectedPoi: state.selectedPoiId,
         pos: [+camera.position.x.toFixed(3), +camera.position.y.toFixed(3), +camera.position.z.toFixed(3)],
         target: [+controls.target.x.toFixed(3), +controls.target.y.toFixed(3), +controls.target.z.toFixed(3)],
