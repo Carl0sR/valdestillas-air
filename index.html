@@ -1874,6 +1874,10 @@
       const MEDINA48_LAT = 41.47304374;
       const MEDINA48_LON = -4.77369714;
       const MEDINA48_MATCH_RADIUS = 12; // radio máximo (m) para localizar el polígono real más cercano
+      // Fachada principal de Calle Medina 48 (Be): normal unitaria hacia la Calle Medina (Sureste).
+      // Con rotation.y = atan2(0.7071, 0.7071) = π/4, el +Z local del GLB (cara fotografiada) mira al SE.
+      const MEDINA48_FACADE_NORMAL = new THREE.Vector3(0.7071, 0, 0.7071).normalize();
+      const MEDINA48_ROTATION_Y = Math.atan2(MEDINA48_FACADE_NORMAL.x, MEDINA48_FACADE_NORMAL.z);
 
       const OVERPASS_ENDPOINTS = [
         'https://overpass-api.de/api/interpreter',
@@ -3125,7 +3129,7 @@ out tags geom;`;
       controls.enableDamping = !isSoftwareGl;
       controls.dampingFactor = 0.07;
       controls.maxPolarAngle = Math.PI * 0.485;
-      controls.minDistance = 24;
+      controls.minDistance = 6; // permite el primer plano de Be a 14 m sin atravesar fachadas
       controls.maxDistance = 3400;
       controls.panSpeed = 0.9;
       controls.update();
@@ -4981,7 +4985,8 @@ out tags geom;`;
         const medina48Anchor = medina48Polygon
           ? { x: medina48Polygon.cx, z: medina48Polygon.cz }
           : { x: medina48ExactPos.x, z: medina48ExactPos.z };
-        let medina48RotationY = THREE.MathUtils.degToRad(45.6);
+        // Orientación exacta: la fachada fotográfica (+Z local del GLB) mira al Sureste, hacia Calle Medina
+        const medina48RotationY = MEDINA48_ROTATION_Y;
         let medina48FacadeWidth = 0;
         {
           // Segmento de Calle Medina (o de la vía más cercana) más próximo al edificio
@@ -5048,8 +5053,7 @@ out tags geom;`;
                 nx = exn; nz = ezn;
               }
             }
-            // rotation.y que lleva el +Z local del modelo (fachada) a (nx, nz)
-            medina48RotationY = Math.atan2(nx, nz);
+            // La normal (nx, nz) solo afina el ancho de fachada; la rotación final es la normal exacta SE.
           }
         }
         // El GLB mide 11,2 m de ancho de cubierta (10,5 m de fachada), mientras que el frente
@@ -5063,6 +5067,8 @@ out tags geom;`;
           x: Number(medina48Anchor.x.toFixed(2)),
           z: Number(medina48Anchor.z.toFixed(2)),
           rotationY: medina48RotationY,
+          normalX: MEDINA48_FACADE_NORMAL.x,
+          normalZ: MEDINA48_FACADE_NORMAL.z,
           scaleX: medina48ScaleX,
           matched: !!medina48Polygon,
           partIndex: medina48PartIndex,
@@ -6434,6 +6440,51 @@ out tags geom;`;
         requestRender();
       }
 
+      const BE_POI_ID = 'curated-calle-medina-48';
+
+      // Encuadre dedicado de 'Be' (Calle Medina 48): primer plano frontal desde la Calle Medina
+      function focusBePoi() {
+        const m = sceneRefs.medina48;
+        const fallback = geoToSceneLocal(MEDINA48_LAT, MEDINA48_LON);
+        const x = m && Number.isFinite(m.x) ? m.x : fallback.x;
+        const z = m && Number.isFinite(m.z) ? m.z : fallback.z;
+        const n = MEDINA48_FACADE_NORMAL;
+
+        if (state.tour.active) stopGuidedTour({ keepControls: false });
+        state.poiTransition = null;
+        state.keys.clear();
+        state.joystickX = 0;
+        state.joystickY = 0;
+        if (dom.joystickKnob) dom.joystickKnob.style.transform = 'translate(0px, 0px)';
+
+        if (state.cameraMode === 'orbit') {
+          // Aérea: transición suave hasta 14 m frente a la fachada, a 4,8 m de altura
+          const target = new THREE.Vector3(x, 2.2, z);
+          const pos = new THREE.Vector3(x + n.x * 14, 4.8, z + n.z * 14);
+          controls.enabled = true;
+          state.poiTransition = { pos, target };
+        } else if (state.cameraMode === 'walk') {
+          // Paseo: en la acera de enfrente (9 m), a 1,70 m de altura, mirando a la fachada
+          const eyeX = x + n.x * 9;
+          const eyeZ = z + n.z * 9;
+          camera.position.set(eyeX, 1.70, eyeZ);
+          state.walkYaw = Math.atan2(-(x - eyeX), -(z - eyeZ));
+          state.walkPitch = Math.atan2(2.0 - 1.70, 9);
+          applyFirstPersonLook();
+          controls.target.set(x, 2.0, z);
+        } else if (state.cameraMode === 'fly') {
+          // Vuelo: 13 m frente a la fachada, a 4,2 m de altura, mirando al centro
+          const eyeX = x + n.x * 13;
+          const eyeZ = z + n.z * 13;
+          camera.position.set(eyeX, 4.2, eyeZ);
+          state.walkYaw = Math.atan2(-(x - eyeX), -(z - eyeZ));
+          state.walkPitch = Math.atan2(2.2 - 4.2, 13);
+          applyFirstPersonLook();
+          controls.target.set(x, 2.2, z);
+        }
+        requestRender();
+      }
+
       function selectPoi(poi) {
         if (!poi) return;
         if (state.tour.active) {
@@ -6452,8 +6503,11 @@ out tags geom;`;
         dom.poiCardMaps.href = `https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lon}`;
         dom.poiCard.classList.add('visible');
 
-        // Encuadre suave hacia el POI si el usuario está en modo Aérea
-        if (state.cameraMode === 'orbit') {
+        // 'Be' tiene un encuadre frontal cercano dedicado en Aérea, Paseo y Vuelo
+        if (poi.id === BE_POI_ID) {
+          focusBePoi();
+        } else if (state.cameraMode === 'orbit') {
+          // Encuadre suave hacia el POI si el usuario está en modo Aérea
           const target = new THREE.Vector3(poi.x, Math.max(2, (poi.buildingHeight || 6) * 0.45), poi.z);
           const dir = _vec3A.copy(camera.position).sub(controls.target);
           dir.y = 0;
@@ -6717,6 +6771,11 @@ out tags geom;`;
       dom.btnTogglePois.addEventListener('click', () => setPoisVisible(!state.poisVisible));
       dom.btnAudio.addEventListener('click', () => PaisajeSonoro.toggle());
       dom.btnPoiClose.addEventListener('click', closePoiCard);
+      // Tocar la tarjeta de 'Be' vuelve a enfocar la fachada en el modo de cámara activo
+      dom.poiCard.addEventListener('click', (e) => {
+        if (e.target.closest('a, button')) return;
+        if (state.selectedPoiId === BE_POI_ID) focusBePoi();
+      });
 
       dom.solarSlider.addEventListener('input', (e) => {
         applySolarTime(parseFloat(e.target.value));
@@ -7048,7 +7107,7 @@ out tags geom;`;
             const placement = sceneRefs.medina48 || {
               x: fallbackPos.x,
               z: fallbackPos.z,
-              rotationY: THREE.MathUtils.degToRad(45.6),
+              rotationY: MEDINA48_ROTATION_Y,
               scaleX: 1
             };
             loader.load(
