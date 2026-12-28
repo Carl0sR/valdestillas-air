@@ -6,9 +6,9 @@ import path from 'node:path';
 // Load and evaluate the pure geospatial & math functions directly from index.html
 const html = fs.readFileSync(path.resolve(process.cwd(), 'index.html'), 'utf8');
 
-const LAT_CENTER = 41.4775;
-const LON_CENTER = -4.7715;
-const AREA_SIZE = 1200;
+const LAT_CENTER = 41.480406;
+const LON_CENTER = -4.771579;
+const AREA_SIZE = 2100;
 const HALF_AREA = AREA_SIZE / 2;
 const METERS_PER_DEG_LAT = 111320;
 const COS_LAT = Math.cos((LAT_CENTER * Math.PI) / 180);
@@ -65,8 +65,9 @@ const helpers = new Function(
 test('index.html contains required Open Graph metadata, importmap, cache key and legal attribution', () => {
   assert.match(html, /property="og:title"/);
   assert.match(html, /property="og:description"/);
-  assert.match(html, /valdestillas_osm_v2/);
+  assert.match(html, /valdestillas_osm_v3/);
   assert.match(html, /Valdestillas 3D — Gemelo Digital/);
+  assert.match(html, /Estación de Valdestillas/);
   assert.match(html, /overpass-api\.de\/api\/interpreter/);
   assert.match(html, /overpass\.kumi\.systems\/api\/interpreter/);
   assert.match(html, /https:\/\/www\.ign\.es\/wms-inspire\/pnoa-ma/);
@@ -78,12 +79,12 @@ test('index.html contains required Open Graph metadata, importmap, cache key and
   assert.ok(!html.includes('http://'), 'All external URLs must strictly use HTTPS');
 });
 
-test('bounds and WMS 1.3.0 BBOX respect 1200x1200m and EPSG:4326 lat,lon order', () => {
+test('bounds and WMS 1.3.0 BBOX respect 2100x2100m and EPSG:4326 lat,lon order', () => {
   const b = helpers.computeBounds();
   const widthM = (b.lonMax - b.lonMin) * METERS_PER_DEG_LON;
   const heightM = (b.latMax - b.latMin) * METERS_PER_DEG_LAT;
-  assert.ok(Math.abs(widthM - 1200) < 0.5, `Expected ~1200m width, got ${widthM}`);
-  assert.ok(Math.abs(heightM - 1200) < 0.5, `Expected ~1200m height, got ${heightM}`);
+  assert.ok(Math.abs(widthM - 2100) < 0.5, `Expected ~2100m width, got ${widthM}`);
+  assert.ok(Math.abs(heightM - 2100) < 0.5, `Expected ~2100m height, got ${heightM}`);
 
   const url = helpers.buildPnoaWmsUrl(b, 2048, 2048);
   assert.ok(url.startsWith('https://www.ign.es/wms-inspire/pnoa-ma?'));
