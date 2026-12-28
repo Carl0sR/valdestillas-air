@@ -1,0 +1,3416 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>Valdestillas 3D — Maqueta Interactiva</title>
+    <meta name="description" content="Explora la maqueta arquitectónica 3D interactiva del casco urbano de Valdestillas (Valladolid, España) con datos de OpenStreetMap y ortofoto oficial PNOA del IGN." />
+    <meta name="theme-color" content="#1e242b" />
+    <meta name="author" content="Valdestillas 3D" />
+
+    <!-- Open Graph / Compartir en redes -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:site_name" content="Valdestillas 3D" />
+    <meta property="og:title" content="Valdestillas 3D — Maqueta Interactiva" />
+    <meta property="og:description" content="Maqueta arquitectónica 3D navegable del casco urbano de Valdestillas (Valladolid): Plaza Mayor, Iglesia de Nuestra Señora del Milagro, ortofoto PNOA oficial y ciclo solar 24h." />
+    <meta property="og:image" content="https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&FORMAT=image/jpeg&CRS=EPSG:4326&BBOX=41.4739,-4.7763,41.4811,-4.7667&WIDTH=1200&HEIGHT=630" />
+
+    <!-- Twitter / X Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Valdestillas 3D — Maqueta Interactiva" />
+    <meta name="twitter:description" content="Maqueta 3D interactiva de Valdestillas (Valladolid) con OpenStreetMap y ortofoto PNOA del IGN." />
+    <meta name="twitter:image" content="https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&FORMAT=image/jpeg&CRS=EPSG:4326&BBOX=41.4739,-4.7763,41.4811,-4.7667&WIDTH=1200&HEIGHT=630" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Valdestillas 3D — Maqueta Interactiva",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "All",
+        "inLanguage": "es",
+        "description": "Maqueta arquitectónica digital 3D del casco urbano de Valdestillas (Valladolid, España), con datos de OpenStreetMap y ortofoto oficial PNOA del Instituto Geográfico Nacional."
+      }
+    </script>
+
+    <!-- Tipografías arquitectónicas -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+    <!-- Import map de Three.js (versión fija HTTPS) -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+
+    <style>
+      :root {
+        --surface-light: rgba(249, 248, 245, 0.92);
+        --surface-dark: rgba(24, 28, 33, 0.88);
+        --surface-elevated: rgba(255, 255, 255, 0.96);
+        --border-subtle: rgba(24, 28, 33, 0.12);
+        --border-dark: rgba(255, 255, 255, 0.14);
+        --ink: #1a1f25;
+        --ink-muted: #525d69;
+        --ink-on-dark: #f4f6f8;
+        --ink-on-dark-muted: rgba(244, 246, 248, 0.72);
+        --accent: #b85d38;
+        --accent-hover: #9d4c2c;
+        --accent-soft: rgba(184, 93, 56, 0.12);
+        --shadow-dock: 0 12px 36px rgba(15, 20, 26, 0.18);
+        --shadow-card: 0 20px 52px rgba(10, 14, 20, 0.28);
+        --radius-lg: 14px;
+        --radius-md: 10px;
+        --radius-sm: 7px;
+        --font-display: 'Bricolage Grotesque', system-ui, -apple-system, sans-serif;
+        --font-body: 'DM Sans', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      html, body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #d7e2ec;
+        color: var(--ink);
+        font-family: var(--font-body);
+        -webkit-font-smoothing: antialiased;
+        touch-action: none;
+        user-select: none;
+      }
+
+      #canvas-container {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+        overflow: hidden;
+      }
+
+      #canvas-container canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        outline: none;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+
+      /* ─── Pantalla de carga y bienvenida ─── */
+      #loading-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: linear-gradient(160deg, #1b222a 0%, #26313c 55%, #3a4046 100%);
+        color: #f6f4ef;
+        opacity: 1;
+        transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.45s ease;
+      }
+
+      #loading-overlay.hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      .loading-card {
+        width: min(500px, 100%);
+        padding: 36px 32px 30px;
+        border-radius: 18px;
+        background: rgba(20, 25, 31, 0.92);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: var(--shadow-card);
+      }
+
+      .loading-kicker {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        color: rgba(246, 244, 239, 0.65);
+        margin-bottom: 12px;
+      }
+
+      .loading-title {
+        font-family: var(--font-display);
+        font-size: clamp(1.6rem, 4vw, 2.2rem);
+        line-height: 1.12;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0 0 12px;
+        color: #ffffff;
+        text-wrap: balance;
+      }
+
+      .loading-desc {
+        font-size: 14.5px;
+        line-height: 1.6;
+        color: rgba(246, 244, 239, 0.78);
+        margin: 0 0 24px;
+      }
+
+      .progress-track {
+        width: 100%;
+        height: 6px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.12);
+        overflow: hidden;
+        margin-bottom: 12px;
+      }
+
+      .progress-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #b85d38 0%, #df8d57 100%);
+        transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .loading-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12.5px;
+        color: rgba(246, 244, 239, 0.72);
+      }
+
+      .loading-pct {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        color: #ffffff;
+      }
+
+      /* ─── Cabecera superior minimalista ─── */
+      .hud-header {
+        position: fixed;
+        top: max(14px, env(safe-area-inset-top));
+        left: max(14px, env(safe-area-inset-left));
+        right: max(14px, env(safe-area-inset-right));
+        z-index: 20;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        pointer-events: none;
+      }
+
+      .title-card {
+        pointer-events: auto;
+        padding: 10px 14px;
+        border-radius: var(--radius-md);
+        background: var(--surface-light);
+        border: 1px solid var(--border-subtle);
+        box-shadow: 0 6px 20px rgba(15, 20, 26, 0.10);
+        max-width: min(360px, 72vw);
+      }
+
+      .title-card h1 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.2;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .title-subtitle {
+        margin-top: 2px;
+        font-size: 11.5px;
+        line-height: 1.3;
+        color: var(--ink-muted);
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .top-actions {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .icon-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--surface-light);
+        color: var(--ink);
+        font-family: var(--font-display);
+        font-size: 16px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 6px 20px rgba(15, 20, 26, 0.10);
+        transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+      }
+
+      .icon-btn:hover {
+        background: #ffffff;
+        border-color: rgba(24, 28, 33, 0.24);
+      }
+
+      .icon-btn:active {
+        transform: scale(0.96);
+      }
+
+      /* ─── Dock de control unificado inferior ─── */
+      .dock-wrapper {
+        position: fixed;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: min(1160px, calc(100vw - 24px));
+        pointer-events: none;
+        transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .dock-wrapper.collapsed {
+        transform: translate(-50%, calc(100% - 34px));
+      }
+
+      .dock-toggle {
+        pointer-events: auto;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 30px;
+        padding: 0 14px;
+        border-radius: 10px 10px 0 0;
+        border: 1px solid var(--border-subtle);
+        border-bottom: none;
+        background: var(--surface-light);
+        color: var(--ink);
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 -4px 16px rgba(15, 20, 26, 0.08);
+        transition: background 0.15s ease;
+        white-space: nowrap;
+      }
+
+      .dock-toggle:hover {
+        background: #ffffff;
+      }
+
+      .dock-panel {
+        pointer-events: auto;
+        width: 100%;
+        padding: 10px 12px;
+        border-radius: var(--radius-lg);
+        background: var(--surface-light);
+        border: 1px solid var(--border-subtle);
+        box-shadow: var(--shadow-dock);
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .dock-panel::-webkit-scrollbar {
+        display: none;
+      }
+
+      .dock-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .dock-divider {
+        width: 1px;
+        height: 26px;
+        background: rgba(24, 28, 33, 0.12);
+        flex-shrink: 0;
+      }
+
+      .segmented {
+        display: inline-flex;
+        align-items: center;
+        gap: 2px;
+        padding: 3px;
+        border-radius: var(--radius-md);
+        background: rgba(24, 28, 33, 0.06);
+      }
+
+      .seg-btn {
+        appearance: none;
+        border: none;
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 5px 9px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .seg-btn:hover {
+        color: var(--ink);
+      }
+
+      .seg-btn.active {
+        background: #ffffff;
+        color: var(--ink);
+        font-weight: 600;
+        box-shadow: 0 1px 4px rgba(15, 20, 26, 0.12);
+      }
+
+      .toggle-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid var(--border-subtle);
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 500;
+        padding: 5px 9px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .toggle-btn:hover {
+        border-color: rgba(24, 28, 33, 0.25);
+        color: var(--ink);
+      }
+
+      .toggle-btn.active {
+        background: var(--accent-soft);
+        border-color: rgba(184, 93, 56, 0.42);
+        color: var(--accent-hover);
+        font-weight: 600;
+      }
+
+      .time-control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .time-label {
+        font-family: var(--font-mono);
+        font-size: 12.5px;
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink);
+        min-width: 44px;
+        text-align: right;
+      }
+
+      input[type="range"].solar-slider {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 92px;
+        height: 6px;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #1f2b42 0%, #c87b4a 24%, #82b4d9 50%, #d47b47 76%, #1f2b42 100%);
+        cursor: pointer;
+      }
+
+      input[type="range"].solar-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 2px solid var(--accent);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+
+      input[type="range"].solar-slider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 2px solid var(--accent);
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+
+      /* ─── Aviso discreto de modo / controles ─── */
+      .mode-hint {
+        position: fixed;
+        bottom: 108px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 18;
+        padding: 6px 12px;
+        border-radius: 8px;
+        background: var(--surface-dark);
+        color: var(--ink-on-dark);
+        font-size: 12px;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+
+      .mode-hint.visible {
+        opacity: 1;
+      }
+
+      .notice-banner {
+        position: fixed;
+        top: 78px;
+        left: max(14px, env(safe-area-inset-left));
+        z-index: 19;
+        max-width: min(360px, calc(100vw - 28px));
+        padding: 8px 12px;
+        border-radius: var(--radius-sm);
+        background: rgba(34, 30, 26, 0.90);
+        border: 1px solid rgba(255, 224, 190, 0.24);
+        color: #f8eee2;
+        font-size: 12px;
+        line-height: 1.4;
+        display: none;
+      }
+
+      .notice-banner.visible {
+        display: block;
+      }
+
+      /* ─── Joystick virtual (modo Paseo) ─── */
+      #virtual-joystick {
+        position: fixed;
+        left: max(20px, env(safe-area-inset-left));
+        bottom: 120px;
+        z-index: 22;
+        width: 112px;
+        height: 112px;
+        border-radius: 50%;
+        background: rgba(24, 28, 33, 0.28);
+        border: 2px solid rgba(255, 255, 255, 0.65);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+        pointer-events: auto;
+      }
+
+      #virtual-joystick.visible {
+        display: flex;
+      }
+
+      #joystick-knob {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.92);
+        border: 2px solid var(--accent);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        pointer-events: none;
+        transform: translate(0px, 0px);
+      }
+
+      /* ─── Botones de altitud (modo Vuelo) ─── */
+      #fly-controls {
+        position: fixed;
+        right: max(20px, env(safe-area-inset-right));
+        bottom: 120px;
+        z-index: 22;
+        display: none;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: auto;
+      }
+
+      #fly-controls.visible {
+        display: flex;
+      }
+
+      .fly-btn {
+        min-width: 96px;
+        height: 44px;
+        padding: 0 12px;
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-subtle);
+        background: var(--surface-light);
+        color: var(--ink);
+        font-family: var(--font-body);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 6px 16px rgba(15, 20, 26, 0.14);
+        touch-action: none;
+      }
+
+      .fly-btn:active,
+      .fly-btn.pressed {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+      }
+
+      /* ─── Etiquetas 3D flotantes ─── */
+      #labels-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      #labels-layer.hidden {
+        display: none;
+      }
+
+      .poi-label {
+        position: absolute;
+        left: 0;
+        top: 0;
+        transform: translate(-50%, -100%);
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-size: 11.5px;
+        line-height: 1.25;
+        font-weight: 600;
+        white-space: nowrap;
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .poi-label.landmark {
+        background: rgba(24, 28, 33, 0.88);
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+      }
+
+      .poi-label.street {
+        background: rgba(255, 255, 255, 0.88);
+        color: #1f262e;
+        border: 1px solid rgba(24, 28, 33, 0.14);
+        font-weight: 500;
+        font-size: 10.5px;
+      }
+
+      /* ─── Modal de Información y Ajustes ─── */
+      #info-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(14, 18, 24, 0.56);
+      }
+
+      #info-modal.open {
+        display: flex;
+      }
+
+      .modal-card {
+        width: min(520px, 100%);
+        max-height: min(86vh, 680px);
+        overflow-y: auto;
+        padding: 26px 26px 22px;
+        border-radius: 16px;
+        background: #faf9f6;
+        color: var(--ink);
+        border: 1px solid rgba(24, 28, 33, 0.12);
+        box-shadow: var(--shadow-card);
+      }
+
+      .modal-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+
+      .modal-header h2 {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+
+      .modal-close {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        border: 1px solid var(--border-subtle);
+        background: transparent;
+        color: var(--ink);
+        font-size: 18px;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+
+      .modal-close:hover {
+        background: rgba(24, 28, 33, 0.06);
+      }
+
+      .modal-section {
+        padding-top: 14px;
+        margin-top: 14px;
+        border-top: 1px solid rgba(24, 28, 33, 0.08);
+      }
+
+      .modal-section h3 {
+        margin: 0 0 8px;
+        font-family: var(--font-display);
+        font-size: 13.5px;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .modal-section p,
+      .modal-section li {
+        margin: 0 0 6px;
+        font-size: 13.5px;
+        line-height: 1.55;
+        color: var(--ink-muted);
+      }
+
+      .modal-section ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+
+      .attribution-box {
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: rgba(24, 28, 33, 0.04);
+        border: 1px solid rgba(24, 28, 33, 0.08);
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--ink);
+      }
+
+      .modal-footer {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(24, 28, 33, 0.08);
+      }
+
+      .cache-status {
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        color: var(--ink-muted);
+      }
+
+      .btn-danger-outline {
+        appearance: none;
+        padding: 8px 14px;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(184, 93, 56, 0.45);
+        background: transparent;
+        color: var(--accent-hover);
+        font-family: var(--font-body);
+        font-size: 12.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+
+      .btn-danger-outline:hover {
+        background: var(--accent);
+        color: #ffffff;
+        border-color: var(--accent);
+      }
+
+      .webgl-error {
+        position: fixed;
+        inset: 0;
+        z-index: 80;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: #1b222a;
+        color: #f6f4ef;
+        text-align: center;
+      }
+
+      .webgl-error.visible {
+        display: flex;
+      }
+
+      @media (max-width: 780px) {
+        .title-card h1 {
+          font-size: 15px;
+        }
+        .title-subtitle {
+          font-size: 10.5px;
+        }
+        .dock-wrapper {
+          width: calc(100vw - 16px);
+          bottom: max(10px, env(safe-area-inset-bottom));
+        }
+        .dock-panel {
+          padding: 9px 10px;
+          gap: 8px;
+          justify-content: flex-start;
+        }
+        .seg-btn, .toggle-btn {
+          padding: 7px 9px;
+          font-size: 12px;
+        }
+        input[type="range"].solar-slider {
+          width: 88px;
+        }
+        #virtual-joystick {
+          width: 98px;
+          height: 98px;
+          bottom: 108px;
+        }
+        #fly-controls {
+          bottom: 108px;
+        }
+        .mode-hint {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body data-state="loading" data-view="ortho" data-camera="orbit">
+    <div id="canvas-container" data-testid="valdestillas-canvas"></div>
+    <div id="labels-layer" aria-hidden="true"></div>
+
+    <!-- Cabecera superior minimalista -->
+    <header class="hud-header">
+      <div class="title-card">
+        <h1>Valdestillas 3D</h1>
+        <div class="title-subtitle">41.4775° N · 4.7715° O · 800 × 800 m</div>
+      </div>
+      <div class="top-actions">
+        <button
+          id="btn-info"
+          class="icon-btn"
+          type="button"
+          aria-label="Información, controles y créditos legales"
+          title="Información y créditos"
+        >i</button>
+      </div>
+    </header>
+
+    <div id="notice-banner" class="notice-banner" role="status" aria-live="polite"></div>
+
+    <!-- Hint contextual para Paseo / Vuelo -->
+    <div id="mode-hint" class="mode-hint" aria-live="polite"></div>
+
+    <!-- Joystick táctil virtual (solo en modo Paseo) -->
+    <div id="virtual-joystick" aria-label="Joystick virtual para caminar">
+      <div id="joystick-knob"></div>
+    </div>
+
+    <!-- Botones de altitud (solo en modo Vuelo) -->
+    <div id="fly-controls" aria-label="Controles de altitud de vuelo">
+      <button id="btn-fly-up" class="fly-btn" type="button" aria-label="Subir altitud (tecla E)">Subir (E)</button>
+      <button id="btn-fly-down" class="fly-btn" type="button" aria-label="Bajar altitud (tecla Q)">Bajar (Q)</button>
+    </div>
+
+    <!-- Dock inferior colapsable -->
+    <nav id="dock-wrapper" class="dock-wrapper" aria-label="Controles de la maqueta 3D">
+      <button
+        id="btn-dock-toggle"
+        class="dock-toggle"
+        type="button"
+        aria-expanded="true"
+        aria-controls="dock-panel"
+        aria-label="Ocultar o mostrar panel de controles"
+      >▾ Ocultar controles</button>
+
+      <div id="dock-panel" class="dock-panel">
+        <!-- Modo visual -->
+        <div class="dock-group" role="group" aria-label="Estilo visual del terreno y edificios">
+          <div class="segmented">
+            <button id="btn-mode-ortho" class="seg-btn active" type="button" aria-pressed="true">Ortofoto Real</button>
+            <button id="btn-mode-white" class="seg-btn" type="button" aria-pressed="false">Maqueta Blanca</button>
+          </div>
+        </div>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <!-- Modo de cámara -->
+        <div class="dock-group" role="group" aria-label="Modo de cámara">
+          <div class="segmented">
+            <button id="btn-cam-orbit" class="seg-btn active" type="button" aria-pressed="true">Aérea</button>
+            <button id="btn-cam-walk" class="seg-btn" type="button" aria-pressed="false">Paseo</button>
+            <button id="btn-cam-fly" class="seg-btn" type="button" aria-pressed="false">Vuelo</button>
+          </div>
+        </div>
+
+        <!-- Vistas rápidas (Aérea) -->
+        <div id="orbit-presets-group" class="dock-group" role="group" aria-label="Vistas rápidas">
+          <div class="dock-divider" aria-hidden="true"></div>
+          <div class="segmented">
+            <button id="btn-view-overview" class="seg-btn active" type="button">General</button>
+            <button id="btn-view-plaza" class="seg-btn" type="button">Plaza Mayor</button>
+            <button id="btn-view-church" class="seg-btn" type="button">Iglesia</button>
+          </div>
+        </div>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <!-- Hora del día -->
+        <div class="time-control">
+          <label for="solar-slider" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Hora del día</label>
+          <input
+            id="solar-slider"
+            class="solar-slider"
+            type="range"
+            min="0"
+            max="24"
+            step="0.1"
+            value="11.2"
+            aria-label="Hora del día"
+          />
+          <span id="time-readout" class="time-label">11:12</span>
+        </div>
+
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <!-- Atmósfera y etiquetas -->
+        <div class="dock-group" role="group" aria-label="Atmósfera y etiquetas">
+          <button id="btn-toggle-fog" class="toggle-btn active" type="button" aria-pressed="true">Niebla</button>
+          <button id="btn-toggle-labels" class="toggle-btn active" type="button" aria-pressed="true">Etiquetas</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Overlay de bienvenida y progreso real -->
+    <div id="loading-overlay" role="dialog" aria-modal="true" aria-labelledby="loading-title">
+      <div class="loading-card">
+        <div class="loading-kicker">41.4775° N · 4.7715° O · Tierra de Pinares, Valladolid</div>
+        <h2 id="loading-title" class="loading-title">Valdestillas 3D — Maqueta Interactiva</h2>
+        <p class="loading-desc">
+          Representación arquitectónica navegable del casco urbano de Valdestillas, centrada en la Plaza Mayor y la Iglesia de Nuestra Señora del Milagro, sobre ortofoto oficial PNOA y cartografía de OpenStreetMap.
+        </p>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="5" id="progress-bar-role">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+        <div class="loading-meta">
+          <span id="loading-status">Comprobando caché local…</span>
+          <span id="loading-pct" class="loading-pct">5%</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de información, manejo y atribución -->
+    <div id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="info-modal-title">Valdestillas 3D — Guía y créditos</h2>
+          <button id="btn-info-close" class="modal-close" type="button" aria-label="Cerrar ventana de información">×</button>
+        </div>
+
+        <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
+          <h3>Modos de navegación</h3>
+          <ul>
+            <li><strong>Aérea:</strong> Arrastra para rotar, rueda o pellizco para acercar y botón derecho para desplazar. Usa las vistas rápidas para volar a <em>General</em>, <em>Plaza Mayor</em> o <em>Iglesia</em>.</li>
+            <li><strong>Paseo (1,70 m):</strong> Muévete con <code>WASD</code> o flechas (mantén <code>Mayús</code> para correr) y arrastra para mirar. En móvil o tablet usa el joystick virtual en pantalla.</li>
+            <li><strong>Vuelo libre:</strong> Desplázate por el espacio con <code>WASD</code> y cambia de altitud con <code>Q</code> (bajar) / <code>E</code> (subir) o los botones flotantes.</li>
+            <li><strong>Atajo:</strong> Pulsa <code>H</code> para ocultar o mostrar el panel inferior de controles.</li>
+          </ul>
+        </div>
+
+        <div class="modal-section">
+          <h3>Modos visuales y atmósfera</h3>
+          <p>
+            Alterna entre la <strong>Ortofoto Real</strong> (servicio oficial WMS PNOA 1.3.0 del IGN) y la <strong>Maqueta Blanca Arquitectónica</strong>. El control solar recorre las 24 horas con sombras, iluminación ambiental y encendido nocturno en farolas.
+          </p>
+        </div>
+
+        <div class="modal-section">
+          <h3>Atribución legal</h3>
+          <div class="attribution-box">
+            Datos cartográficos © OpenStreetMap contributors (ODbL), referencia Catastral y Ortofoto PNOA cedida por © Instituto Geográfico Nacional (CC BY 4.0).
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <span id="cache-status" class="cache-status">Origen: pendiente</span>
+          <button id="btn-clear-cache" class="btn-danger-outline" type="button">Limpiar caché y recargar datos</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Fallback si WebGL no está disponible -->
+    <div id="webgl-error" class="webgl-error" role="alert">
+      <div>
+        <h2 style="font-family:var(--font-display);margin:0 0 8px;">WebGL no disponible</h2>
+        <p style="margin:0;color:rgba(246,244,239,0.8);">Tu navegador no permite inicializar aceleración 3D WebGL para mostrar la maqueta.</p>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import * as BufferGeometryUtils from 'three/addons/utils/BufferGeometryUtils.js';
+      import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  1. CONFIGURACIÓN GEOGRÁFICA, PROYECCIÓN Y UTILIDADES PURAS
+       * ══════════════════════════════════════════════════════════════════ */
+      const LAT_CENTER = 41.4775;
+      const LON_CENTER = -4.7715;
+      const AREA_SIZE = 800; // metros (800 x 800 m)
+      const HALF_AREA = AREA_SIZE / 2;
+      const METERS_PER_DEG_LAT = 111320;
+      const COS_LAT = Math.cos(LAT_CENTER * Math.PI / 180);
+      const METERS_PER_DEG_LON = METERS_PER_DEG_LAT * COS_LAT;
+      const CACHE_KEY = 'valdestillas_osm_v1';
+
+      const OVERPASS_ENDPOINTS = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter',
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+      ];
+
+      function computeBounds() {
+        const dLat = HALF_AREA / METERS_PER_DEG_LAT;
+        const dLon = HALF_AREA / METERS_PER_DEG_LON;
+        return {
+          latMin: Number((LAT_CENTER - dLat).toFixed(6)),
+          latMax: Number((LAT_CENTER + dLat).toFixed(6)),
+          lonMin: Number((LON_CENTER - dLon).toFixed(6)),
+          lonMax: Number((LON_CENTER + dLon).toFixed(6)),
+        };
+      }
+
+      // Orden WMS 1.3.0 con CRS=EPSG:4326 obligatorio: latMin,lonMin,latMax,lonMax
+      function buildPnoaWmsUrl(bounds, width = 2048, height = 2048) {
+        const bbox = `${bounds.latMin},${bounds.lonMin},${bounds.latMax},${bounds.lonMax}`;
+        return `https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&FORMAT=image/jpeg&CRS=EPSG:4326&BBOX=${bbox}&WIDTH=${width}&HEIGHT=${height}`;
+      }
+
+      // Proyección equirectangular local -> metros Three.js (X: Este, Z: Sur / -Z: Norte)
+      function latLonToLocal(lat, lon) {
+        return {
+          x: (lon - LON_CENTER) * METERS_PER_DEG_LON,
+          z: -(lat - LAT_CENTER) * METERS_PER_DEG_LAT
+        };
+      }
+
+      function localToLatLon(x, z) {
+        return {
+          lat: LAT_CENTER - z / METERS_PER_DEG_LAT,
+          lon: LON_CENTER + x / METERS_PER_DEG_LON
+        };
+      }
+
+      function parseBuildingHeight(tags = {}) {
+        if (tags.height) {
+          const parsed = parseFloat(String(tags.height).replace(',', '.').replace(/[^\d.-]/g, ''));
+          if (Number.isFinite(parsed) && parsed >= 2.2 && parsed <= 80) return parsed;
+        }
+        if (tags['building:levels']) {
+          const levels = parseFloat(String(tags['building:levels']).replace(',', '.'));
+          if (Number.isFinite(levels) && levels >= 1 && levels <= 20) {
+            return levels * 3.2;
+          }
+        }
+        const bType = String(tags.building || '').toLowerCase();
+        if (bType === 'church' || bType === 'chapel' || bType === 'cathedral') return 14;
+        if (bType === 'garage' || bType === 'shed' || bType === 'hut') return 3.2;
+        if (bType === 'warehouse' || bType === 'industrial') return 7.8;
+        if (bType === 'barn' || bType === 'farm_auxiliary') return 5.4;
+        return 6.5; // Vivienda tradicional castellana
+      }
+
+      function polygonAreaAndCentroid(pts) {
+        if (pts.length < 3) return { area: 0, cx: 0, cz: 0 };
+        let area2 = 0;
+        let cx = 0;
+        let cz = 0;
+        for (let i = 0; i < pts.length; i++) {
+          const a = pts[i];
+          const b = pts[(i + 1) % pts.length];
+          const cross = a.x * b.z - b.x * a.z;
+          area2 += cross;
+          cx += (a.x + b.x) * cross;
+          cz += (a.z + b.z) * cross;
+        }
+        if (Math.abs(area2) < 1e-4) {
+          let sx = 0, sz = 0;
+          for (const p of pts) { sx += p.x; sz += p.z; }
+          return { area: 0, cx: sx / pts.length, cz: sz / pts.length };
+        }
+        return {
+          area: area2 * 0.5,
+          cx: cx / (3 * area2),
+          cz: cz / (3 * area2)
+        };
+      }
+
+      function stripClosingVertex(pts) {
+        if (pts.length < 2) return pts.slice();
+        const first = pts[0];
+        const last = pts[pts.length - 1];
+        if (Math.hypot(first.x - last.x, first.z - last.z) < 0.05) {
+          return pts.slice(0, -1);
+        }
+        return pts.slice();
+      }
+
+      function formatClock(hourFloat) {
+        const hNorm = ((hourFloat % 24) + 24) % 24;
+        const h = Math.floor(hNorm);
+        const m = Math.round((hNorm - h) * 60);
+        if (m === 60) return `${String((h + 1) % 24).padStart(2, '0')}:00`;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      // Cálculo solar y paleta atmosférica realista para la meseta castellana (Valladolid)
+      function evaluateSolarState(hour) {
+        const h = ((hour % 24) + 24) % 24;
+        // Amanecer ~06:30, mediodía solar ~13:30, atardecer ~20:30
+        const phase = ((h - 6.5) / 14.0) * Math.PI;
+        const sinElev = Math.sin(phase);
+        const isDay = h >= 6.0 && h <= 21.0;
+        const elevation = isDay
+          ? Math.max(-0.18, sinElev * 1.12)
+          : -Math.abs(Math.sin(((h < 6.0 ? h + 24 : h) - 21.0) / 9.0 * Math.PI)) * 0.85 - 0.15;
+
+        // Azimut: Este -> Sur (+Z) -> Oeste
+        const azimuth = ((h - 13.5) / 12.0) * Math.PI * 0.68;
+        const sunElev = Math.max(0.06, elevation);
+        const radius = 560;
+        const sunX = Math.sin(azimuth) * Math.cos(sunElev) * radius;
+        const sunY = Math.max(42, Math.sin(sunElev) * radius);
+        const sunZ = Math.cos(azimuth) * Math.cos(sunElev) * radius * 0.78;
+
+        const dayFactor = THREE.MathUtils.clamp((elevation + 0.08) / 0.45, 0, 1);
+        const goldenFactor = Math.exp(-Math.pow((elevation - 0.12) / 0.22, 2)) * (h > 5 && h < 22 ? 1 : 0);
+        const nightFactor = 1 - THREE.MathUtils.clamp((elevation + 0.14) / 0.26, 0, 1);
+
+        // Colores interpolados con contraste cálido/frío equilibrado sobre la meseta castellana
+        const skyColor = new THREE.Color('#0c1422')
+          .lerp(new THREE.Color('#c97752'), goldenFactor * 0.78)
+          .lerp(new THREE.Color('#84b1d9'), Math.max(0, dayFactor - goldenFactor * 0.42));
+
+        const sunColor = new THREE.Color('#6f8cc4')
+          .lerp(new THREE.Color('#ff9d52'), goldenFactor)
+          .lerp(new THREE.Color('#fff2dc'), dayFactor * (1 - goldenFactor * 0.6));
+
+        const hemiSky = new THREE.Color('#1d2c48')
+          .lerp(new THREE.Color('#d29072'), goldenFactor * 0.62)
+          .lerp(new THREE.Color('#bdd7f0'), dayFactor);
+
+        const hemiGround = new THREE.Color('#11141a')
+          .lerp(new THREE.Color('#6b5f4e'), dayFactor * 0.8 + goldenFactor * 0.2);
+
+        const sunIntensity = THREE.MathUtils.lerp(0.24, 1.92, dayFactor) + goldenFactor * 0.42;
+        const hemiIntensity = THREE.MathUtils.lerp(0.22, 0.64, dayFactor) + goldenFactor * 0.14;
+        const envIntensity = THREE.MathUtils.lerp(0.10, 0.34, dayFactor) + goldenFactor * 0.08;
+        const exposure = THREE.MathUtils.lerp(0.76, 0.96, dayFactor) + goldenFactor * 0.06;
+
+        return {
+          sunX, sunY, sunZ,
+          elevation,
+          dayFactor,
+          goldenFactor,
+          nightFactor,
+          skyColor,
+          sunColor,
+          hemiSky,
+          hemiGround,
+          sunIntensity,
+          hemiIntensity,
+          envIntensity,
+          exposure
+        };
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  2. DETECCIÓN DE SOFTWARE WEBGL & REFERENCIAS DOM
+       * ══════════════════════════════════════════════════════════════════ */
+      const isSoftwareGl = (() => {
+        try {
+          const probe = document.createElement('canvas');
+          const gl = probe.getContext('webgl2');
+          if (!gl) return true;
+          const ext = gl.getExtension('WEBGL_debug_renderer_info');
+          const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+          const gpu = String(gl.getParameter(param) || '');
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+          return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+        } catch {
+          return true;
+        }
+      })();
+
+      const dom = {
+        canvasContainer: document.getElementById('canvas-container'),
+        labelsLayer: document.getElementById('labels-layer'),
+        loadingOverlay: document.getElementById('loading-overlay'),
+        progressFill: document.getElementById('progress-fill'),
+        progressBarRole: document.getElementById('progress-bar-role'),
+        loadingStatus: document.getElementById('loading-status'),
+        loadingPct: document.getElementById('loading-pct'),
+        noticeBanner: document.getElementById('notice-banner'),
+        modeHint: document.getElementById('mode-hint'),
+        dockWrapper: document.getElementById('dock-wrapper'),
+        btnDockToggle: document.getElementById('btn-dock-toggle'),
+        btnModeOrtho: document.getElementById('btn-mode-ortho'),
+        btnModeWhite: document.getElementById('btn-mode-white'),
+        btnCamOrbit: document.getElementById('btn-cam-orbit'),
+        btnCamWalk: document.getElementById('btn-cam-walk'),
+        btnCamFly: document.getElementById('btn-cam-fly'),
+        orbitPresetsGroup: document.getElementById('orbit-presets-group'),
+        btnViewOverview: document.getElementById('btn-view-overview'),
+        btnViewPlaza: document.getElementById('btn-view-plaza'),
+        btnViewChurch: document.getElementById('btn-view-church'),
+        solarSlider: document.getElementById('solar-slider'),
+        timeReadout: document.getElementById('time-readout'),
+        btnToggleFog: document.getElementById('btn-toggle-fog'),
+        btnToggleLabels: document.getElementById('btn-toggle-labels'),
+        btnInfo: document.getElementById('btn-info'),
+        infoModal: document.getElementById('info-modal'),
+        btnInfoClose: document.getElementById('btn-info-close'),
+        btnClearCache: document.getElementById('btn-clear-cache'),
+        cacheStatus: document.getElementById('cache-status'),
+        joystick: document.getElementById('virtual-joystick'),
+        joystickKnob: document.getElementById('joystick-knob'),
+        flyControls: document.getElementById('fly-controls'),
+        btnFlyUp: document.getElementById('btn-fly-up'),
+        btnFlyDown: document.getElementById('btn-fly-down'),
+        webglError: document.getElementById('webgl-error'),
+      };
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const AUTOSTART = urlParams.get('autostart') === '1';
+
+      function setProgress(pct, label) {
+        const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+        dom.progressFill.style.width = `${clamped}%`;
+        dom.progressBarRole.setAttribute('aria-valuenow', String(clamped));
+        dom.loadingPct.textContent = `${clamped}%`;
+        if (label) dom.loadingStatus.textContent = label;
+      }
+
+      function showNotice(msg, durationMs = 6500) {
+        dom.noticeBanner.textContent = msg;
+        dom.noticeBanner.classList.add('visible');
+        if (showNotice._timer) clearTimeout(showNotice._timer);
+        if (durationMs > 0) {
+          showNotice._timer = setTimeout(() => {
+            dom.noticeBanner.classList.remove('visible');
+          }, durationMs);
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  3. TEXTURAS PROCEDURALES PBR (CanvasTexture, SRGBColorSpace)
+       * ══════════════════════════════════════════════════════════════════ */
+      function seededRand(seed) {
+        let s = seed >>> 0;
+        return () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return s / 4294967296;
+        };
+      }
+
+      function createCastilianWallTexture(maxAniso) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const rnd = seededRand(414775);
+
+        // Revoco cálido de cal y arcilla castellana
+        ctx.fillStyle = '#ece6db';
+        ctx.fillRect(0, 0, 512, 512);
+
+        for (let i = 0; i < 4200; i++) {
+          const x = rnd() * 512;
+          const y = rnd() * 512;
+          const sz = 2 + rnd() * 8;
+          const tone = 215 + Math.floor(rnd() * 32);
+          ctx.fillStyle = `rgba(${tone}, ${tone - 8}, ${tone - 22}, 0.14)`;
+          ctx.fillRect(x, y, sz, sz * 0.7);
+        }
+
+        // Bandas sutiles de plantas y ventanas castellanas
+        const floors = 4;
+        const cols = 6;
+        const floorH = 512 / floors;
+        const colW = 512 / cols;
+
+        for (let f = 0; f < floors; f++) {
+          const baseY = f * floorH;
+          // Imposta sutil entre pisos
+          ctx.fillStyle = 'rgba(130, 118, 102, 0.22)';
+          ctx.fillRect(0, baseY + floorH - 6, 512, 6);
+
+          for (let col = 0; col < cols; col++) {
+            const wx = col * colW + colW * 0.30;
+            const wy = baseY + floorH * 0.26;
+            const ww = colW * 0.40;
+            const wh = floorH * 0.44;
+            // Marco
+            ctx.fillStyle = 'rgba(110, 96, 80, 0.34)';
+            ctx.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
+            // Hueco oscuro de ventana
+            ctx.fillStyle = '#3b424b';
+            ctx.fillRect(wx, wy, ww, wh);
+            // Reflejo cristal
+            ctx.fillStyle = 'rgba(175, 198, 218, 0.28)';
+            ctx.fillRect(wx + 2, wy + 2, ww * 0.42, wh - 4);
+            // Parteluz
+            ctx.fillStyle = 'rgba(220, 212, 198, 0.55)';
+            ctx.fillRect(wx + ww * 0.48, wy, 2, wh);
+            ctx.fillRect(wx, wy + wh * 0.5, ww, 2);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function createNightWindowEmissiveTexture(maxAniso) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const rnd = seededRand(99123);
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(0, 0, 512, 512);
+
+        const floors = 4;
+        const cols = 6;
+        const floorH = 512 / floors;
+        const colW = 512 / cols;
+
+        for (let f = 0; f < floors; f++) {
+          for (let col = 0; col < cols; col++) {
+            if (rnd() > 0.62) {
+              const wx = col * colW + colW * 0.30;
+              const wy = f * floorH + floorH * 0.26;
+              const ww = colW * 0.40;
+              const wh = floorH * 0.44;
+              const warm = rnd() > 0.4 ? '#ffca78' : '#ffdca4';
+              ctx.fillStyle = warm;
+              ctx.fillRect(wx + 2, wy + 2, ww - 4, wh - 4);
+            }
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function createTerracottaRoofTexture(maxAniso) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const rnd = seededRand(77213);
+
+        ctx.fillStyle = '#a85a3b';
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Hiladas de teja árabe castellana
+        const cols = 32;
+        const rows = 16;
+        const cw = 512 / cols;
+        const rh = 512 / rows;
+
+        for (let y = 0; y < rows; y++) {
+          for (let x = 0; x < cols; x++) {
+            const v = (rnd() - 0.5) * 34;
+            const r = Math.min(255, Math.max(90, 174 + v));
+            const g = Math.min(255, Math.max(50, 92 + v * 0.65));
+            const b = Math.min(255, Math.max(35, 62 + v * 0.45));
+            ctx.fillStyle = `rgb(${r | 0},${g | 0},${b | 0})`;
+            ctx.fillRect(x * cw, y * rh, cw - 1.5, rh - 1.5);
+            // Sombra de solape
+            ctx.fillStyle = 'rgba(42, 18, 10, 0.25)';
+            ctx.fillRect(x * cw + cw - 2.5, y * rh, 2.5, rh);
+            ctx.fillRect(x * cw, y * rh + rh - 3, cw, 3);
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      function createClockDialTexture(maxAniso) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#f5f1e6';
+        ctx.beginPath();
+        ctx.arc(128, 128, 120, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#3b3228';
+        ctx.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2 - Math.PI / 2;
+          ctx.beginPath();
+          ctx.lineWidth = i % 3 === 0 ? 7 : 3;
+          ctx.strokeStyle = '#1f1b16';
+          ctx.moveTo(128 + Math.cos(a) * 86, 128 + Math.sin(a) * 86);
+          ctx.lineTo(128 + Math.cos(a) * 106, 128 + Math.sin(a) * 106);
+          ctx.stroke();
+        }
+        // Agujas (11:10 clásica)
+        ctx.strokeStyle = '#181512';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(128, 128);
+        ctx.lineTo(100, 82);
+        ctx.stroke();
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(128, 128);
+        ctx.lineTo(176, 86);
+        ctx.stroke();
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      // Base topográfica procedural mientras carga PNOA WMS (o si falla red)
+      function createFallbackTerrainTexture(maxAniso, roads = []) {
+        const c = document.createElement('canvas');
+        c.width = 1024;
+        c.height = 1024;
+        const ctx = c.getContext('2d');
+        const rnd = seededRand(4147);
+
+        // Suelo cálido de la campiña castellana
+        ctx.fillStyle = '#c8be9d';
+        ctx.fillRect(0, 0, 1024, 1024);
+
+        // Parcelas agrícolas suaves
+        for (let i = 0; i < 65; i++) {
+          const x = rnd() * 1024;
+          const y = rnd() * 1024;
+          const w = 80 + rnd() * 200;
+          const h = 60 + rnd() * 180;
+          const palette = ['#bfb58f', '#b5ad87', '#d2c7a4', '#9aa37d', '#c7b892'];
+          ctx.fillStyle = palette[Math.floor(rnd() * palette.length)];
+          ctx.globalAlpha = 0.55;
+          ctx.fillRect(x, y, w, h);
+        }
+        ctx.globalAlpha = 1;
+
+        // Trama urbana central más cálida
+        const rad = ctx.createRadialGradient(512, 512, 40, 512, 512, 420);
+        rad.addColorStop(0, 'rgba(196, 186, 168, 0.85)');
+        rad.addColorStop(0.65, 'rgba(188, 179, 155, 0.55)');
+        rad.addColorStop(1, 'rgba(180, 172, 138, 0)');
+        ctx.fillStyle = rad;
+        ctx.fillRect(0, 0, 1024, 1024);
+
+        // Dibujar traza de calles para lectura instantánea
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        for (const r of roads) {
+          if (r.pts.length < 2) continue;
+          ctx.beginPath();
+          r.pts.forEach((p, idx) => {
+            const px = Array.isArray(p) ? p[0] : p.x;
+            const pz = Array.isArray(p) ? p[1] : p.z;
+            const u = ((px + HALF_AREA) / AREA_SIZE) * 1024;
+            const v = ((pz + HALF_AREA) / AREA_SIZE) * 1024;
+            if (idx === 0) ctx.moveTo(u, v);
+            else ctx.lineTo(u, v);
+          });
+          ctx.strokeStyle = 'rgba(110, 106, 98, 0.65)';
+          ctx.lineWidth = Math.max(3, (r.width || 6) * (1024 / AREA_SIZE));
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  4. DESCARGA OVERPASS, CACHÉ Y RESPALDO GEOMÉTRICO DE VALDESTILLAS
+       * ══════════════════════════════════════════════════════════════════ */
+      function buildOverpassQuery(bounds) {
+        const bbox = `${bounds.latMin},${bounds.lonMin},${bounds.latMax},${bounds.lonMax}`;
+        return `[out:json][timeout:18];
+(
+  way["building"](${bbox});
+  way["highway"](${bbox});
+);
+out geom;`;
+      }
+
+      function normalizeOsmData(rawJson) {
+        const buildings = [];
+        const roads = [];
+        const elements = Array.isArray(rawJson?.elements) ? rawJson.elements : [];
+
+        for (const el of elements) {
+          if (el.type !== 'way' || !Array.isArray(el.geometry) || el.geometry.length < 2) continue;
+          const tags = el.tags || {};
+          const localPts = el.geometry.map(g => latLonToLocal(g.lat, g.lon));
+
+          if (tags.building) {
+            const poly = stripClosingVertex(localPts);
+            if (poly.length < 3) continue;
+            const { area, cx, cz } = polygonAreaAndCentroid(poly);
+            if (Math.abs(area) < 6) continue;
+            // Descartar edificios completamente fuera del bloque 800x800 con margen
+            if (Math.abs(cx) > HALF_AREA + 40 || Math.abs(cz) > HALF_AREA + 40) continue;
+
+            buildings.push({
+              id: el.id,
+              pts: poly.map(p => [Number(p.x.toFixed(2)), Number(p.z.toFixed(2))]),
+              height: Number(parseBuildingHeight(tags).toFixed(2)),
+              name: tags.name || '',
+              building: tags.building || 'yes',
+              amenity: tags.amenity || '',
+              historic: tags.historic || '',
+              cx: Number(cx.toFixed(2)),
+              cz: Number(cz.toFixed(2)),
+              area: Number(Math.abs(area).toFixed(1))
+            });
+          } else if (tags.highway) {
+            const hw = tags.highway;
+            if (['steps', 'bridleway', 'cycleway'].includes(hw)) continue;
+            let width = 6.2;
+            if (['primary', 'secondary', 'trunk'].includes(hw)) width = 10.5;
+            else if (['tertiary', 'unclassified'].includes(hw)) width = 8.4;
+            else if (['residential', 'living_street'].includes(hw)) width = 6.4;
+            else if (['service', 'track'].includes(hw)) width = 4.2;
+            else if (['pedestrian', 'footway', 'path'].includes(hw)) width = 3.2;
+
+            roads.push({
+              id: el.id,
+              pts: localPts.map(p => [Number(p.x.toFixed(2)), Number(p.z.toFixed(2))]),
+              width,
+              highway: hw,
+              name: tags.name || ''
+            });
+          }
+        }
+
+        return {
+          version: 1,
+          fetchedAt: new Date().toISOString(),
+          center: [LAT_CENTER, LON_CENTER],
+          buildings,
+          roads
+        };
+      }
+
+      // Generador de respaldo determinista de Valdestillas si Overpass falla por red/firewall
+      function createFallbackValdestillasData() {
+        const rnd = seededRand(41477519);
+        const roads = [
+          // Eje principal (Calle Real / Travesía VA-404 aprox)
+          { name: 'Calle Real', highway: 'secondary', width: 10.2, pts: [[-395, 118], [-190, 82], [-30, 32], [95, -4], [240, -56], [395, -108]] },
+          // Eje perpendicular pasando por Plaza Mayor
+          { name: 'Calle de la Iglesia', highway: 'residential', width: 7.4, pts: [[-10, 290], [-18, 120], [-20, 12], [-8, -68], [18, -210], [45, -365]] },
+          { name: 'Plaza Mayor', highway: 'pedestrian', width: 8.5, pts: [[-48, 22], [18, 22], [18, -32], [-48, -32], [-48, 22]] },
+          { name: 'Calle San Juan', highway: 'residential', width: 6.4, pts: [[-320, -25], [-160, -18], [-48, -14], [90, -12], [230, 18], [380, 62]] },
+          { name: 'Calle Valladolid', highway: 'tertiary', width: 8.0, pts: [[-165, -360], [-125, -185], [-85, -55], [-55, 45], [-20, 210], [10, 370]] },
+          { name: 'Calle Estación', highway: 'residential', width: 6.8, pts: [[-370, 225], [-170, 175], [35, 112], [210, 65], [380, 15]] },
+          { name: 'Calle Nueva', highway: 'residential', width: 6.0, pts: [[-260, -165], [-115, -135], [52, -112], [185, -90], [320, -135]] },
+          { name: 'Calle Olmedo', highway: 'residential', width: 6.2, pts: [[135, -310], [115, -140], [100, 12], [125, 180], [160, 340]] },
+          { name: 'Calle del Pino', highway: 'residential', width: 5.8, pts: [[-285, 92], [-255, -80], [-220, -235]] },
+          { name: 'Calle Bodegas', highway: 'service', width: 4.8, pts: [[215, -245], [225, -105], [250, 45], [280, 195]] },
+          { name: 'Camino del Río', highway: 'track', width: 4.6, pts: [[-380, -240], [-195, -265], [-40, -275], [130, -280], [340, -265]] },
+        ].map((r, i) => ({ id: 9000 + i, ...r }));
+
+        const buildings = [];
+        let id = 1;
+
+        function pushRect(cx, cz, w, d, angle, h, extra = {}) {
+          const ca = Math.cos(angle), sa = Math.sin(angle);
+          const hw = w * 0.5, hd = d * 0.5;
+          const corners = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([px, pz]) => [
+            Number((cx + px * ca - pz * sa).toFixed(2)),
+            Number((cz + px * sa + pz * ca).toFixed(2))
+          ]);
+          buildings.push({
+            id: id++,
+            pts: corners,
+            height: h,
+            name: extra.name || '',
+            building: extra.building || 'residential',
+            amenity: extra.amenity || '',
+            historic: extra.historic || '',
+            cx: Number(cx.toFixed(2)),
+            cz: Number(cz.toFixed(2)),
+            area: Number((w * d).toFixed(1))
+          });
+        }
+
+        // Hito: Iglesia de Nuestra Señora del Milagro
+        pushRect(32, -26, 26, 13, -0.14, 14.2, {
+          name: 'Iglesia de Nuestra Señora del Milagro',
+          building: 'church',
+          amenity: 'place_of_worship',
+          historic: 'church'
+        });
+
+        // Hito: Ayuntamiento de Valdestillas
+        pushRect(-18, -36, 24, 11, 0, 9.6, {
+          name: 'Ayuntamiento de Valdestillas',
+          building: 'civic',
+          amenity: 'townhall'
+        });
+
+        // Manzanas tradicionales castellanas alrededor de la Plaza Mayor
+        const ringBlocks = [
+          // Sur de Plaza Mayor
+          [-44, 48, 18, 11, 0, 7.2], [-22, 49, 16, 10, 0, 6.8], [6, 46, 15, 11, -0.08, 7.0], [28, 42, 16, 10, -0.1, 6.4],
+          // Oeste de Plaza Mayor
+          [-72, -16, 13, 22, 0.04, 7.4], [-72, 12, 13, 20, 0.04, 6.8],
+          // Norte de Ayuntamiento
+          [-56, -68, 18, 11, 0.06, 6.6], [-28, -72, 16, 11, 0.02, 7.2], [2, -74, 18, 10, -0.06, 6.4], [32, -72, 17, 11, -0.1, 7.0],
+        ];
+        for (const [cx, cz, w, d, a, h] of ringBlocks) pushRect(cx, cz, w, d, a, h);
+
+        // Tejido urbano periférico con alineación orgánica
+        for (let gx = -310; gx <= 310; gx += 34) {
+          for (let gz = -270; gz <= 265; gz += 32) {
+            const dist = Math.hypot(gx + 15, gz + 8);
+            if (dist < 88 || dist > 325) continue;
+            // Evitar sobreponer carreteras principales
+            if (Math.abs(gz - (-0.28 * gx + 22)) < 22) continue;
+            if (Math.abs(gx + 14) < 16) continue;
+            if (Math.abs(gz + 16) < 14 && gx > -80 && gx < 110) continue;
+
+            if (rnd() < 0.28) continue; // patios, corrales y solares
+            const count = rnd() > 0.45 ? 2 : 1;
+            for (let k = 0; k < count; k++) {
+              const ox = gx + (k - 0.5 * (count - 1)) * 13 + (rnd() - 0.5) * 6;
+              const oz = gz + (rnd() - 0.5) * 10;
+              const w = 8 + rnd() * 9;
+              const d = 7 + rnd() * 8;
+              const ang = (rnd() - 0.5) * 0.24;
+              const levels = rnd() > 0.65 ? 3 : rnd() > 0.2 ? 2 : 1;
+              const h = levels === 3 ? 9.6 : levels === 2 ? 6.5 : 4.1;
+              pushRect(ox, oz, w, d, ang, h);
+            }
+          }
+        }
+
+        return {
+          version: 1,
+          fetchedAt: new Date().toISOString(),
+          center: [LAT_CENTER, LON_CENTER],
+          isFallback: true,
+          buildings,
+          roads
+        };
+      }
+
+      function readCache() {
+        try {
+          const raw = localStorage.getItem(CACHE_KEY);
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (!data || data.version !== 1 || !Array.isArray(data.buildings) || data.buildings.length < 5) {
+            return null;
+          }
+          return data;
+        } catch {
+          return null;
+        }
+      }
+
+      function saveCache(data) {
+        try {
+          if (data.isFallback) return;
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data));
+        } catch {
+          // Si localStorage está lleno o bloqueado, continuar sin bloquear la app
+        }
+      }
+
+      async function fetchWithTimeout(url, body, timeoutMs = 13000) {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+            body: `data=${encodeURIComponent(body)}`,
+            signal: ctrl.signal
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      async function loadOsmData(bounds) {
+        setProgress(10, 'Comprobando caché local…');
+        const cached = readCache();
+        if (cached) {
+          setProgress(52, 'Datos cargados al instante desde caché local');
+          return { data: cached, source: 'cache' };
+        }
+
+        const query = buildOverpassQuery(bounds);
+        for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
+          const endpoint = OVERPASS_ENDPOINTS[i];
+          const host = new URL(endpoint).hostname;
+          setProgress(18 + i * 12, `Consultando OpenStreetMap (${host})…`);
+          try {
+            const raw = await fetchWithTimeout(endpoint, query, 12000);
+            const parsed = normalizeOsmData(raw);
+            if (parsed.buildings.length >= 10) {
+              saveCache(parsed);
+              setProgress(58, `Descargados ${parsed.buildings.length} edificios de OpenStreetMap`);
+              return { data: parsed, source: 'live' };
+            }
+          } catch (err) {
+            console.warn(`Mirror Overpass fallido (${host}):`, err);
+          }
+        }
+
+        setProgress(56, 'Sin conexión con Overpass: usando trazado arquitectónico local');
+        return { data: createFallbackValdestillasData(), source: 'fallback' };
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  5. INICIALIZACIÓN THREE.JS, ESCENA Y ENTORNO
+       * ══════════════════════════════════════════════════════════════════ */
+      let renderer, scene, camera, controls;
+      try {
+        renderer = new THREE.WebGLRenderer({
+          antialias: !isSoftwareGl,
+          powerPreference: 'high-performance'
+        });
+      } catch (e) {
+        dom.loadingOverlay.classList.add('hidden');
+        dom.webglError.classList.add('visible');
+        throw e;
+      }
+
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.08;
+      renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = !isSoftwareGl;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      dom.canvasContainer.appendChild(renderer.domElement);
+
+      renderer.domElement.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        showNotice('Contexto WebGL perdido temporalmente. Restaurando…', 0);
+      });
+      renderer.domElement.addEventListener('webglcontextrestored', () => {
+        dom.noticeBanner.classList.remove('visible');
+        requestRender();
+      });
+
+      const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color('#8cb7dc');
+      scene.fog = new THREE.FogExp2('#8cb7dc', 0.00085);
+
+      // Entorno procedural studio para reflejos PBR reales (bronce, cristal, metales)
+      const pmremGenerator = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmremGenerator.dispose();
+
+      camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.4, 4800);
+      camera.position.set(220, 175, 290);
+
+      controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(-10, 6, -8);
+      controls.enableDamping = !isSoftwareGl;
+      controls.dampingFactor = 0.07;
+      controls.maxPolarAngle = Math.PI * 0.485;
+      controls.minDistance = 24;
+      controls.maxDistance = 880;
+      controls.panSpeed = 0.9;
+      controls.update();
+
+      // Iluminación equilibrada cálida/fría (1 solo shadow caster)
+      const sunLight = new THREE.DirectionalLight('#fff5e4', 2.65);
+      sunLight.position.set(280, 360, 220);
+      sunLight.castShadow = !isSoftwareGl;
+      sunLight.shadow.mapSize.width = 2048;
+      sunLight.shadow.mapSize.height = 2048;
+      sunLight.shadow.camera.near = 40;
+      sunLight.shadow.camera.far = 1250;
+      sunLight.shadow.camera.left = -460;
+      sunLight.shadow.camera.right = 460;
+      sunLight.shadow.camera.top = 460;
+      sunLight.shadow.camera.bottom = -460;
+      sunLight.shadow.bias = -0.0005;
+      sunLight.shadow.normalBias = 0.035;
+      scene.add(sunLight);
+      scene.add(sunLight.target);
+
+      const hemiLight = new THREE.HemisphereLight('#cfe4f7', '#7f715d', 1.05);
+      scene.add(hemiLight);
+
+      const rimLight = new THREE.DirectionalLight('#a8c4e0', 0.48);
+      rimLight.position.set(-280, 160, -240);
+      scene.add(rimLight);
+
+      // Disco solar + estrellas nocturnas
+      const sunDisc = new THREE.Mesh(
+        new THREE.SphereGeometry(24, 16, 12),
+        new THREE.MeshBasicMaterial({ color: '#fff3d1', fog: false })
+      );
+      scene.add(sunDisc);
+
+      const starGeo = new THREE.BufferGeometry();
+      const starCount = 420;
+      const starPositions = new Float32Array(starCount * 3);
+      const starRnd = seededRand(2026);
+      for (let i = 0; i < starCount; i++) {
+        const theta = starRnd() * Math.PI * 2;
+        const phi = Math.acos(0.15 + starRnd() * 0.85);
+        const r = 1900;
+        starPositions[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
+        starPositions[i * 3 + 1] = Math.cos(phi) * r;
+        starPositions[i * 3 + 2] = Math.sin(phi) * Math.sin(theta) * r;
+      }
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: '#e6efff',
+        size: 3.4,
+        sizeAttenuation: false,
+        transparent: true,
+        opacity: 0,
+        fog: false,
+        depthWrite: false
+      });
+      const stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  6. MATERIALES REALES Y MAQUETA BLANCA ARQUITECTÓNICA
+       * ══════════════════════════════════════════════════════════════════ */
+      const wallTex = createCastilianWallTexture(maxAniso);
+      const wallEmissiveTex = createNightWindowEmissiveTexture(maxAniso);
+      const roofTex = createTerracottaRoofTexture(maxAniso);
+      const clockTex = createClockDialTexture(maxAniso);
+
+      const materials = {
+        terrainOrtho: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.94,
+          metalness: 0.0
+        }),
+        terrainWhite: new THREE.MeshStandardMaterial({
+          color: 0xebe8e1,
+          roughness: 0.96,
+          metalness: 0.0
+        }),
+        outerSkirt: new THREE.MeshStandardMaterial({
+          color: 0xc2b99b,
+          roughness: 0.98,
+          metalness: 0.0
+        }),
+        wallOrtho: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: wallTex,
+          emissive: new THREE.Color('#ffbe66'),
+          emissiveMap: wallEmissiveTex,
+          emissiveIntensity: 0,
+          vertexColors: true,
+          roughness: 0.86,
+          metalness: 0.0
+        }),
+        wallWhite: new THREE.MeshStandardMaterial({
+          color: 0xf7f5f0,
+          roughness: 0.88,
+          metalness: 0.0
+        }),
+        roofOrtho: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: roofTex,
+          vertexColors: true,
+          roughness: 0.78,
+          metalness: 0.04
+        }),
+        roofWhite: new THREE.MeshStandardMaterial({
+          color: 0xe3dfd6,
+          roughness: 0.85,
+          metalness: 0.0
+        }),
+        flatRoofOrtho: new THREE.MeshStandardMaterial({
+          color: 0xbcb6aa,
+          roughness: 0.92,
+          metalness: 0.0
+        }),
+        flatRoofWhite: new THREE.MeshStandardMaterial({
+          color: 0xdfdbd2,
+          roughness: 0.9,
+          metalness: 0.0
+        }),
+        roadOrtho: new THREE.MeshStandardMaterial({
+          color: 0x454a52,
+          roughness: 0.94,
+          metalness: 0.0,
+          transparent: true,
+          opacity: 0.38,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        }),
+        roadWhite: new THREE.MeshStandardMaterial({
+          color: 0xc2c6ca,
+          roughness: 0.94,
+          metalness: 0.0,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        }),
+        plazaPavingOrtho: new THREE.MeshStandardMaterial({
+          color: 0xd8cbb6,
+          roughness: 0.92,
+          metalness: 0.0,
+          transparent: true,
+          opacity: 0.36,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2
+        }),
+        plazaPavingWhite: new THREE.MeshStandardMaterial({
+          color: 0xe6e3dc,
+          roughness: 0.92,
+          metalness: 0.0,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2
+        }),
+        edgeWhite: new THREE.LineBasicMaterial({
+          color: 0x625e57,
+          transparent: true,
+          opacity: 0.44
+        }),
+        stone: new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.88, metalness: 0.0 }),
+        brick: new THREE.MeshStandardMaterial({ color: 0xb87654, roughness: 0.84, metalness: 0.02 }),
+        slate: new THREE.MeshStandardMaterial({ color: 0x4b5159, roughness: 0.62, metalness: 0.16 }),
+        bronze: new THREE.MeshStandardMaterial({ color: 0x6f5a38, roughness: 0.28, metalness: 0.85 }),
+        iron: new THREE.MeshStandardMaterial({ color: 0x2b2f35, roughness: 0.42, metalness: 0.78 }),
+        plasterCream: new THREE.MeshStandardMaterial({ color: 0xf0e5cf, roughness: 0.85, metalness: 0.0 }),
+        lanternGlass: new THREE.MeshStandardMaterial({
+          color: 0xfff0cc,
+          emissive: 0xffba5c,
+          emissiveIntensity: 0.0,
+          roughness: 0.25,
+          metalness: 0.05
+        }),
+        clockFace: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: clockTex,
+          roughness: 0.55,
+          metalness: 0.0
+        }),
+        trunk: new THREE.MeshStandardMaterial({ color: 0x6b5139, roughness: 0.92, metalness: 0.0 }),
+        foliage: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.86, metalness: 0.0 }),
+        foliageWhite: new THREE.MeshStandardMaterial({ color: 0xdcded8, roughness: 0.90, metalness: 0.0 }),
+        water: new THREE.MeshPhysicalMaterial({
+          color: 0x5c9ab8,
+          roughness: 0.14,
+          metalness: 0.05,
+          clearcoat: 0.8,
+          transparent: true,
+          opacity: 0.82
+        })
+      };
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  7. CONSTRUCCIÓN DE GEOMETRÍAS (MERGE, CALLES, HITOS Y ÁRBOLES)
+       * ══════════════════════════════════════════════════════════════════ */
+      const cityGroup = new THREE.Group();
+      scene.add(cityGroup);
+
+      // Terreno exterior continuo para que el horizonte no corte en vacío
+      const outerSkirt = new THREE.Mesh(
+        new THREE.PlaneGeometry(4600, 4600),
+        materials.outerSkirt
+      );
+      outerSkirt.rotation.x = -Math.PI / 2;
+      outerSkirt.position.y = -0.35;
+      outerSkirt.receiveShadow = true;
+      scene.add(outerSkirt);
+
+      // Plano base 800 x 800 m (PNOA oficial / maqueta blanca)
+      const terrainMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(AREA_SIZE, AREA_SIZE),
+        materials.terrainOrtho
+      );
+      terrainMesh.rotation.x = -Math.PI / 2;
+      terrainMesh.position.y = 0;
+      terrainMesh.receiveShadow = true;
+      scene.add(terrainMesh);
+
+      // Zócalo discreto bajo el tablero 800x800 (se aprecia en Maqueta Blanca)
+      const plinthBorder = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(AREA_SIZE, 1.4, AREA_SIZE)),
+        new THREE.LineBasicMaterial({ color: 0x7a766d, transparent: true, opacity: 0.45 })
+      );
+      plinthBorder.position.y = -0.7;
+      plinthBorder.visible = false;
+      scene.add(plinthBorder);
+
+      // Referencias de estado de geometría para cambios instantáneos y colisiones
+      const sceneRefs = {
+        wallsMesh: null,
+        roofsMesh: null,
+        flatRoofsMesh: null,
+        roadsMesh: null,
+        edgesMesh: null,
+        plazaPaving: null,
+        pineCrowns: null,
+        churchGroup: null,
+        townhallGroup: null,
+        colliders: [],
+        labels: [],
+        lanternLights: [],
+        landmarksPos: {
+          overview: { pos: new THREE.Vector3(215, 165, 275), target: new THREE.Vector3(-8, 6, -10) },
+          plaza: { pos: new THREE.Vector3(-56, 38, 64), target: new THREE.Vector3(-14, 5, -14) },
+          church: { pos: new THREE.Vector3(86, 46, 34), target: new THREE.Vector3(30, 11, -24) }
+        }
+      };
+
+      function normalizeForMerge(rawGeo, vertexColorHex = null) {
+        const g = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo.clone();
+        if (!g.getAttribute('normal')) g.computeVertexNormals();
+        const count = g.getAttribute('position').count;
+        if (!g.getAttribute('uv')) {
+          g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2));
+        }
+        // Limpiar atributos sobrantes
+        for (const key of Object.keys(g.attributes)) {
+          if (key !== 'position' && key !== 'normal' && key !== 'uv' && key !== 'color') {
+            g.deleteAttribute(key);
+          }
+        }
+        if (vertexColorHex !== null) {
+          const col = new THREE.Color(vertexColorHex);
+          const arr = new Float32Array(count * 3);
+          for (let i = 0; i < count; i++) {
+            arr[i * 3] = col.r;
+            arr[i * 3 + 1] = col.g;
+            arr[i * 3 + 2] = col.b;
+          }
+          g.setAttribute('color', new THREE.BufferAttribute(arr, 3));
+        } else if (g.getAttribute('color')) {
+          g.deleteAttribute('color');
+        }
+        return g;
+      }
+
+      // Construye paredes con UV en metros (correctamente orientadas) + cubierta a dos aguas o plana
+      function buildExtrudedBuildingParts(ptsRaw, height, tintWall, tintRoof, isPitched) {
+        const pts = ptsRaw.map(([x, z]) => ({ x, z }));
+        const { area, cx, cz } = polygonAreaAndCentroid(pts);
+        // Winding consistente CCW en plano (x, z)
+        const ordered = area < 0 ? pts.slice().reverse() : pts;
+        const n = ordered.length;
+
+        // ── Paredes ──
+        const wallPositions = [];
+        const wallUvs = [];
+        const wallHeightRepeats = Math.max(0.4, height / 11.5);
+        for (let i = 0; i < n; i++) {
+          const a = ordered[i];
+          const b = ordered[(i + 1) % n];
+          const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+          if (segLen < 0.05) continue;
+          const uMax = segLen / 16.0;
+          // Dos triángulos mirando hacia el exterior (normal perpendicular correcta)
+          wallPositions.push(
+            a.x, 0, a.z,
+            a.x, height, a.z,
+            b.x, height, b.z,
+            a.x, 0, a.z,
+            b.x, height, b.z,
+            b.x, 0, b.z
+          );
+          wallUvs.push(
+            0, 0,
+            0, wallHeightRepeats,
+            uMax, wallHeightRepeats,
+            0, 0,
+            uMax, wallHeightRepeats,
+            uMax, 0
+          );
+        }
+        const wallGeo = new THREE.BufferGeometry();
+        wallGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPositions, 3));
+        wallGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wallUvs, 2));
+        wallGeo.computeVertexNormals();
+
+        // ── Cubierta ──
+        let roofGeo = null;
+        let flatGeo = null;
+        if (isPitched && n >= 3) {
+          const ridgeH = Math.min(3.1, Math.max(1.4, Math.sqrt(Math.abs(area)) * 0.14));
+          const rPos = [];
+          const rUv = [];
+          const apexY = height + ridgeH;
+          for (let i = 0; i < n; i++) {
+            const a = ordered[i];
+            const b = ordered[(i + 1) % n];
+            const segLen = Math.hypot(b.x - a.x, b.z - a.z);
+            const uMax = Math.max(0.4, segLen / 7.5);
+            const vMax = Math.max(0.4, Math.hypot(cx - (a.x + b.x) * 0.5, cz - (a.z + b.z) * 0.5) / 6.5);
+            // Normal mirando hacia arriba (+Y)
+            rPos.push(
+              a.x, height, a.z,
+              cx, apexY, cz,
+              b.x, height, b.z
+            );
+            rUv.push(0, 0, uMax * 0.5, vMax, uMax, 0);
+          }
+          roofGeo = new THREE.BufferGeometry();
+          roofGeo.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+          roofGeo.setAttribute('uv', new THREE.Float32BufferAttribute(rUv, 2));
+          roofGeo.computeVertexNormals();
+        } else {
+          // Tapa plana triangulada usando THREE.Shape
+          const shape = new THREE.Shape();
+          ordered.forEach((p, idx) => {
+            if (idx === 0) shape.moveTo(p.x, -p.z);
+            else shape.lineTo(p.x, -p.z);
+          });
+          shape.closePath();
+          const sg = new THREE.ShapeGeometry(shape);
+          sg.rotateX(-Math.PI / 2);
+          sg.translate(0, height, 0);
+          flatGeo = sg;
+        }
+
+        // Bounding box simple para colisiones en Paseo
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (const p of ordered) {
+          if (p.x < minX) minX = p.x;
+          if (p.x > maxX) maxX = p.x;
+          if (p.z < minZ) minZ = p.z;
+          if (p.z > maxZ) maxZ = p.z;
+        }
+
+        return {
+          wallGeo: normalizeForMerge(wallGeo, tintWall),
+          roofGeo: roofGeo ? normalizeForMerge(roofGeo, tintRoof) : null,
+          flatGeo: flatGeo ? normalizeForMerge(flatGeo, null) : null,
+          collider: { minX, maxX, minZ, maxZ, height }
+        };
+      }
+
+      // Geometría de cinta para red viaria (sin Z-fighting)
+      function buildRoadRibbonGeometry(roads) {
+        const geos = [];
+        const yOff = 0.09;
+        for (const road of roads) {
+          if (!road.pts || road.pts.length < 2) continue;
+          const halfW = (road.width || 6) * 0.5;
+          const positions = [];
+          const uvs = [];
+          for (let i = 0; i < road.pts.length - 1; i++) {
+            const [ax, az] = road.pts[i];
+            const [bx, bz] = road.pts[i + 1];
+            const dx = bx - ax;
+            const dz = bz - az;
+            const len = Math.hypot(dx, dz);
+            if (len < 0.2) continue;
+            const nx = (-dz / len) * halfW;
+            const nz = (dx / len) * halfW;
+
+            const p1x = ax + nx, p1z = az + nz;
+            const p2x = ax - nx, p2z = az - nz;
+            const p3x = bx - nx, p3z = bz - nz;
+            const p4x = bx + nx, p4z = bz + nz;
+
+            // CCW desde arriba (+Y)
+            positions.push(
+              p1x, yOff, p1z, p4x, yOff, p4z, p3x, yOff, p3z,
+              p1x, yOff, p1z, p3x, yOff, p3z, p2x, yOff, p2z
+            );
+            uvs.push(0, 0, len / 10, 0, len / 10, 1, 0, 0, len / 10, 1, 0, 1);
+          }
+          if (positions.length > 0) {
+            const rg = new THREE.BufferGeometry();
+            rg.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+            rg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+            rg.computeVertexNormals();
+            geos.push(normalizeForMerge(rg, null));
+          }
+        }
+        if (geos.length === 0) return null;
+        return BufferGeometryUtils.mergeGeometries(geos, false);
+      }
+
+      // Hito 1: Iglesia de Nuestra Señora del Milagro (modelo compuesto multiparte)
+      function createChurchLandmark(x, z, rotY = -0.14) {
+        const group = new THREE.Group();
+        group.name = 'Iglesia de Nuestra Señora del Milagro';
+        group.position.set(x, 0, z);
+        group.rotation.y = rotY;
+
+        // 1. Zócalo de piedra caliza
+        const plinth = new THREE.Mesh(new THREE.BoxGeometry(27.2, 1.4, 13.8), materials.stone);
+        plinth.position.set(0, 0.7, 0);
+        plinth.castShadow = true; plinth.receiveShadow = true;
+        group.add(plinth);
+
+        // 2. Nave principal (ladrillo castellano y revoco)
+        const nave = new THREE.Mesh(new THREE.BoxGeometry(24.5, 10.6, 11.4), materials.plasterCream);
+        nave.position.set(-0.5, 6.7, 0);
+        nave.castShadow = true; nave.receiveShadow = true;
+        group.add(nave);
+
+        // 3. Contrafuertes laterales de piedra
+        for (let i = -2; i <= 2; i++) {
+          for (const side of [-1, 1]) {
+            const buttress = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.6, 1.2), materials.stone);
+            buttress.position.set(i * 4.8 - 1, 5.2, side * 6.05);
+            buttress.castShadow = true; buttress.receiveShadow = true;
+            group.add(buttress);
+          }
+        }
+
+        // 4. Ábside semicircular oriental con cubierta cónica
+        const apse = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.4, 9.8, 12, 1, false, 0, Math.PI), materials.stone);
+        apse.rotation.y = Math.PI / 2;
+        apse.position.set(11.6, 6.0, 0);
+        apse.castShadow = true; apse.receiveShadow = true;
+        group.add(apse);
+
+        const apseRoof = new THREE.Mesh(new THREE.ConeGeometry(5.6, 3.8, 12, 1, false, 0, Math.PI), materials.roofWhite);
+        apseRoof.material = new THREE.MeshStandardMaterial({ color: 0xa45436, map: roofTex, roughness: 0.76 });
+        apseRoof.rotation.y = Math.PI / 2;
+        apseRoof.position.set(11.6, 12.8, 0);
+        apseRoof.castShadow = true;
+        group.add(apseRoof);
+
+        // 5. Cubierta inclinada a dos aguas de la nave (prisma extruido)
+        const roofShape = new THREE.Shape();
+        roofShape.moveTo(-6.3, 0);
+        roofShape.lineTo(0, 4.1);
+        roofShape.lineTo(6.3, 0);
+        roofShape.closePath();
+        const naveRoofGeo = new THREE.ExtrudeGeometry(roofShape, { depth: 25.4, bevelEnabled: false });
+        naveRoofGeo.rotateY(Math.PI / 2);
+        naveRoofGeo.translate(-13.2, 12.0, 0);
+        const naveRoofMat = new THREE.MeshStandardMaterial({ color: 0xb45d3c, map: roofTex, roughness: 0.76, metalness: 0.04 });
+        const naveRoof = new THREE.Mesh(naveRoofGeo, naveRoofMat);
+        naveRoof.castShadow = true; naveRoof.receiveShadow = true;
+        group.add(naveRoof);
+
+        // 6. Torre del campanario (4 cuerpos diferenciados + campanas + chapitel)
+        const towerBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 15.8, 6.4), materials.brick);
+        towerBase.position.set(-10.2, 8.6, 0);
+        towerBase.castShadow = true; towerBase.receiveShadow = true;
+        group.add(towerBase);
+
+        const cornice1 = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.65, 7.0), materials.stone);
+        cornice1.position.set(-10.2, 16.6, 0);
+        group.add(cornice1);
+
+        // Cuerpo de campanas con pilares esquineros y campanas de bronce
+        const belfryCore = new THREE.Mesh(new THREE.BoxGeometry(3.6, 4.8, 3.6), new THREE.MeshStandardMaterial({ color: 0x2c2926, roughness: 0.9 }));
+        belfryCore.position.set(-10.2, 19.3, 0);
+        group.add(belfryCore);
+
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            const pier = new THREE.Mesh(new THREE.BoxGeometry(1.45, 5.2, 1.45), materials.stone);
+            pier.position.set(-10.2 + sx * 2.25, 19.3, sz * 2.25);
+            pier.castShadow = true;
+            group.add(pier);
+          }
+        }
+        // Dos campanas de bronce visibles
+        for (const oz of [-1.85, 1.85]) {
+          const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.82, 1.15, 10), materials.bronze);
+          bell.position.set(-10.2, 18.8, oz);
+          group.add(bell);
+        }
+
+        const cornice2 = new THREE.Mesh(new THREE.BoxGeometry(6.9, 0.7, 6.9), materials.stone);
+        cornice2.position.set(-10.2, 22.1, 0);
+        group.add(cornice2);
+
+        // Chapitel octogonal de pizarra + esfera + cruz de hierro
+        const spire = new THREE.Mesh(new THREE.ConeGeometry(4.35, 7.8, 8), materials.slate);
+        spire.position.set(-10.2, 26.3, 0);
+        spire.rotation.y = Math.PI / 8;
+        spire.castShadow = true;
+        group.add(spire);
+
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.48, 12, 8), materials.bronze);
+        orb.position.set(-10.2, 30.35, 0);
+        group.add(orb);
+
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.5, 0.18), materials.iron);
+        crossV.position.set(-10.2, 31.8, 0);
+        group.add(crossV);
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.18, 0.18), materials.iron);
+        crossH.position.set(-10.2, 32.15, 0);
+        group.add(crossH);
+
+        // Portada occidental de piedra y farolillo
+        const portal = new THREE.Mesh(new THREE.BoxGeometry(1.4, 5.2, 4.6), materials.stone);
+        portal.position.set(-13.6, 3.3, 0);
+        group.add(portal);
+        const portalDoor = new THREE.Mesh(new THREE.BoxGeometry(1.5, 3.8, 2.6), new THREE.MeshStandardMaterial({ color: 0x4b3626, roughness: 0.88 }));
+        portalDoor.position.set(-13.65, 2.5, 0);
+        group.add(portalDoor);
+
+        group.userData = {
+          orthoMats: [
+            { mesh: naveRoof, mat: naveRoofMat },
+            { mesh: apseRoof, mat: apseRoof.material },
+            { mesh: towerBase, mat: materials.brick },
+            { mesh: nave, mat: materials.plasterCream },
+            { mesh: spire, mat: materials.slate },
+          ]
+        };
+
+        return group;
+      }
+
+      // Hito 2: Ayuntamiento y Plaza Mayor porticada
+      function createTownHallLandmark(x, z, rotY = 0) {
+        const group = new THREE.Group();
+        group.name = 'Ayuntamiento de Valdestillas';
+        group.position.set(x, 0, z);
+        group.rotation.y = rotY;
+
+        // Soportales en planta baja (5 pilares de piedra)
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(23.6, 4.0, 8.6), materials.plasterCream);
+        backWall.position.set(0, 2.0, -1.2);
+        backWall.castShadow = true; backWall.receiveShadow = true;
+        group.add(backWall);
+
+        for (let i = -2; i <= 2; i++) {
+          const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 4.0, 0.95), materials.stone);
+          pillar.position.set(i * 4.9, 2.0, 4.9);
+          pillar.castShadow = true; pillar.receiveShadow = true;
+          group.add(pillar);
+        }
+
+        // Entablamento / cornisa
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(24.2, 0.75, 11.4), materials.stone);
+        beam.position.set(0, 4.35, 0);
+        group.add(beam);
+
+        // Planta noble
+        const upper = new THREE.Mesh(new THREE.BoxGeometry(23.8, 5.1, 11.0), materials.plasterCream);
+        upper.position.set(0, 7.25, 0);
+        upper.castShadow = true; upper.receiveShadow = true;
+        group.add(upper);
+
+        // Balcón consistorial con barandilla de hierro
+        const balconyFloor = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.35, 1.8), materials.stone);
+        balconyFloor.position.set(0, 4.9, 6.2);
+        group.add(balconyFloor);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(6.6, 1.05, 0.14), materials.iron);
+        rail.position.set(0, 5.55, 7.0);
+        group.add(rail);
+
+        // Mástiles institucionales
+        for (const ox of [-2.2, 2.2]) {
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 3.6, 6), materials.iron);
+          pole.position.set(ox, 6.9, 6.6);
+          group.add(pole);
+        }
+
+        // Frontón central del reloj
+        const pediment = new THREE.Mesh(new THREE.BoxGeometry(5.8, 3.4, 1.4), materials.stone);
+        pediment.position.set(0, 11.3, 5.2);
+        pediment.castShadow = true;
+        group.add(pediment);
+
+        const clock = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.25, 20), materials.clockFace);
+        clock.rotation.x = Math.PI / 2;
+        clock.position.set(0, 11.3, 5.95);
+        group.add(clock);
+
+        // Cubierta a cuatro aguas de teja
+        const thRoofShape = new THREE.Shape();
+        thRoofShape.moveTo(-6.2, 0);
+        thRoofShape.lineTo(0, 3.2);
+        thRoofShape.lineTo(6.2, 0);
+        thRoofShape.closePath();
+        const thRoofGeo = new THREE.ExtrudeGeometry(thRoofShape, { depth: 25.0, bevelEnabled: false });
+        thRoofGeo.rotateY(Math.PI / 2);
+        thRoofGeo.translate(-12.5, 9.8, 0);
+        const thRoofMat = new THREE.MeshStandardMaterial({ color: 0xb15737, map: roofTex, roughness: 0.78 });
+        const thRoof = new THREE.Mesh(thRoofGeo, thRoofMat);
+        thRoof.castShadow = true; thRoof.receiveShadow = true;
+        group.add(thRoof);
+
+        group.userData = {
+          orthoMats: [
+            { mesh: thRoof, mat: thRoofMat },
+            { mesh: upper, mat: materials.plasterCream },
+            { mesh: backWall, mat: materials.plasterCream },
+          ]
+        };
+
+        return group;
+      }
+
+      // Plaza Mayor (pavimento, fuente ornamental central y farolas)
+      function createPlazaMayorEnsemble(cx, cz) {
+        const plazaGroup = new THREE.Group();
+        plazaGroup.name = 'Plaza Mayor';
+
+        const paving = new THREE.Mesh(
+          new THREE.BoxGeometry(58, 0.08, 46),
+          materials.plazaPavingOrtho
+        );
+        paving.position.set(cx, 0.04, cz);
+        paving.receiveShadow = true;
+        plazaGroup.add(paving);
+        sceneRefs.plazaPaving = paving;
+
+        // Fuente central de piedra
+        const fountain = new THREE.Group();
+        fountain.position.set(cx, 0.08, cz);
+        const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.85, 8), materials.stone);
+        outerRim.position.y = 0.42;
+        outerRim.castShadow = true; outerRim.receiveShadow = true;
+        fountain.add(outerRim);
+        const waterDisc = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.55, 0.15, 8), materials.water);
+        waterDisc.position.y = 0.78;
+        fountain.add(waterDisc);
+        const column = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.72, 2.4, 10), materials.stone);
+        column.position.y = 1.65;
+        column.castShadow = true;
+        fountain.add(column);
+        const basin = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 0.65, 0.55, 10), materials.stone);
+        basin.position.y = 2.65;
+        fountain.add(basin);
+        plazaGroup.add(fountain);
+
+        // Farolas históricas alrededor de la Plaza
+        const lanternCoords = [
+          [-23, -17], [0, -17], [23, -17],
+          [-23, 17], [0, 17], [23, 17]
+        ];
+        const postGeo = new THREE.CylinderGeometry(0.11, 0.16, 4.1, 8);
+        const bulbGeo = new THREE.SphereGeometry(0.28, 10, 8);
+        const postInst = new THREE.InstancedMesh(postGeo, materials.iron, lanternCoords.length);
+        const bulbInst = new THREE.InstancedMesh(bulbGeo, materials.lanternGlass, lanternCoords.length);
+        const dummy = new THREE.Object3D();
+        lanternCoords.forEach(([ox, oz], idx) => {
+          dummy.position.set(cx + ox, 2.13, cz + oz);
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(1);
+          dummy.updateMatrix();
+          postInst.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(cx + ox, 4.35, cz + oz);
+          dummy.updateMatrix();
+          bulbInst.setMatrixAt(idx, dummy.matrix);
+        });
+        postInst.computeBoundingSphere();
+        bulbInst.computeBoundingSphere();
+        plazaGroup.add(postInst, bulbInst);
+
+        // Dos luces puntuales cálidas (se encienden al anochecer)
+        const pl1 = new THREE.PointLight('#ffbd6b', 0, 56, 1.6);
+        pl1.position.set(cx - 14, 5.2, cz);
+        const pl2 = new THREE.PointLight('#ffbd6b', 0, 56, 1.6);
+        pl2.position.set(cx + 14, 5.2, cz);
+        scene.add(pl1, pl2);
+        sceneRefs.lanternLights.push(pl1, pl2);
+
+        return plazaGroup;
+      }
+
+      // Pinos piñoneros multicapa de Tierra de Pinares (InstancedMesh con cambio de color real/maqueta)
+      function createCastilianTrees(colliders, plazaCenter) {
+        const treeGroup = new THREE.Group();
+        const rnd = seededRand(8841);
+        const candidates = [];
+
+        // Bosquetes perimetrales naturales fuera de la Plaza Mayor y edificios
+        for (let i = 0; i < 240; i++) {
+          const angle = rnd() * Math.PI * 2;
+          const dist = 165 + rnd() * 255;
+          const tx = Math.cos(angle) * dist;
+          const tz = Math.sin(angle) * dist;
+          if (Math.abs(tx) > HALF_AREA + 120 || Math.abs(tz) > HALF_AREA + 120) continue;
+          if (plazaCenter && Math.hypot(tx - plazaCenter.x, tz - plazaCenter.z) < 42) continue;
+
+          // Evitar edificios
+          let blocked = false;
+          for (let j = 0; j < colliders.length; j++) {
+            const c = colliders[j];
+            if (tx > c.minX - 6 && tx < c.maxX + 6 && tz > c.minZ - 6 && tz < c.maxZ + 6) {
+              blocked = true;
+              break;
+            }
+          }
+          if (!blocked) candidates.push({ x: tx, z: tz, s: 0.8 + rnd() * 0.56 });
+        }
+
+        if (candidates.length === 0) return treeGroup;
+
+        const trunkGeo = new THREE.CylinderGeometry(0.28, 0.48, 5.4, 7);
+        trunkGeo.translate(0, 2.7, 0);
+
+        // Copa aparasolada compuesta por 3 lóbulos fusionados (típico pino piñonero castellano)
+        const lobeMain = new THREE.IcosahedronGeometry(3.2, 1);
+        lobeMain.scale(1.22, 0.52, 1.16);
+        lobeMain.translate(0, 5.9, 0);
+        const lobeSideA = new THREE.IcosahedronGeometry(2.15, 1);
+        lobeSideA.scale(1.15, 0.56, 1.12);
+        lobeSideA.translate(1.85, 5.25, 0.85);
+        const lobeSideB = new THREE.IcosahedronGeometry(2.05, 1);
+        lobeSideB.scale(1.12, 0.55, 1.15);
+        lobeSideB.translate(-1.75, 5.35, -0.95);
+        const crownGeo = BufferGeometryUtils.mergeGeometries([
+          normalizeForMerge(lobeMain, null),
+          normalizeForMerge(lobeSideA, null),
+          normalizeForMerge(lobeSideB, null)
+        ], false);
+        lobeMain.dispose(); lobeSideA.dispose(); lobeSideB.dispose();
+
+        const trunks = new THREE.InstancedMesh(trunkGeo, materials.trunk, candidates.length);
+        const crowns = new THREE.InstancedMesh(crownGeo, materials.foliage, candidates.length);
+        trunks.castShadow = !isSoftwareGl;
+        crowns.castShadow = !isSoftwareGl;
+        crowns.receiveShadow = true;
+
+        const dummy = new THREE.Object3D();
+        const orthoColors = new Float32Array(candidates.length * 3);
+        const whiteColors = new Float32Array(candidates.length * 3);
+        const color = new THREE.Color();
+        const whiteCol = new THREE.Color('#dad8d1');
+        const greens = ['#3f5c35', '#4c6b3d', '#37502f', '#547344', '#466139'];
+
+        candidates.forEach((t, i) => {
+          dummy.position.set(t.x, 0, t.z);
+          dummy.rotation.set(0, rnd() * Math.PI * 2, 0);
+          dummy.scale.set(t.s, t.s * (0.9 + rnd() * 0.25), t.s);
+          dummy.updateMatrix();
+          trunks.setMatrixAt(i, dummy.matrix);
+          crowns.setMatrixAt(i, dummy.matrix);
+
+          color.set(greens[Math.floor(rnd() * greens.length)]);
+          orthoColors[i * 3] = color.r;
+          orthoColors[i * 3 + 1] = color.g;
+          orthoColors[i * 3 + 2] = color.b;
+
+          whiteColors[i * 3] = whiteCol.r;
+          whiteColors[i * 3 + 1] = whiteCol.g;
+          whiteColors[i * 3 + 2] = whiteCol.b;
+
+          crowns.setColorAt(i, color);
+        });
+
+        trunks.computeBoundingSphere();
+        crowns.computeBoundingSphere();
+        if (crowns.instanceColor) crowns.instanceColor.needsUpdate = true;
+
+        treeGroup.add(trunks, crowns);
+        sceneRefs.pineTrunks = trunks;
+        sceneRefs.pineCrowns = crowns;
+        sceneRefs.pineColorsOrtho = orthoColors;
+        sceneRefs.pineColorsWhite = whiteColors;
+        return treeGroup;
+      }
+
+      function clearCityGroup() {
+        while (cityGroup.children.length > 0) {
+          const child = cityGroup.children[0];
+          cityGroup.remove(child);
+        }
+        sceneRefs.lanternLights.forEach(l => scene.remove(l));
+        sceneRefs.lanternLights = [];
+        sceneRefs.colliders = [];
+        sceneRefs.labels = [];
+        dom.labelsLayer.innerHTML = '';
+      }
+
+      function addFloatingLabel(text, x, y, z, kind = 'street') {
+        const el = document.createElement('div');
+        el.className = `poi-label ${kind}`;
+        el.textContent = text;
+        dom.labelsLayer.appendChild(el);
+        sceneRefs.labels.push({
+          text,
+          kind,
+          pos: new THREE.Vector3(x, y, z),
+          el
+        });
+      }
+
+      function buildCityFromOsm(data) {
+        clearCityGroup();
+
+        const wallGeos = [];
+        const roofGeos = [];
+        const flatGeos = [];
+        const rnd = seededRand(414775);
+
+        const wallPalette = [0xf2ece1, 0xeae0cf, 0xf5f0e6, 0xe3d3be, 0xede5d7, 0xd9cbb8];
+        const roofPalette = [0xc97b55, 0xb86a46, 0xd48b63, 0xa85d3c, 0xbc7452];
+
+        // Identificar hitos reales (Iglesia y Ayuntamiento) por etiquetas OSM o coordenadas
+        let churchBuilding = null;
+        let townhallBuilding = null;
+
+        for (const b of data.buildings) {
+          const nameLow = (b.name || '').toLowerCase();
+          const bLow = (b.building || '').toLowerCase();
+          const aLow = (b.amenity || '').toLowerCase();
+          if (!churchBuilding && (nameLow.includes('milagro') || nameLow.includes('iglesia') || bLow === 'church' || aLow === 'place_of_worship')) {
+            churchBuilding = b;
+          }
+          if (!townhallBuilding && (nameLow.includes('ayuntamiento') || aLow === 'townhall' || nameLow.includes('consistorial'))) {
+            townhallBuilding = b;
+          }
+        }
+
+        // Posición de Plaza Mayor / hitos (aprox. real o fallback detectado)
+        const churchPos = churchBuilding
+          ? { x: churchBuilding.cx, z: churchBuilding.cz }
+          : { x: 30, z: -24 };
+        const townhallPos = townhallBuilding
+          ? { x: townhallBuilding.cx, z: townhallBuilding.cz }
+          : { x: -16, z: -34 };
+        const plazaPos = { x: townhallPos.x, z: townhallPos.z + 26 };
+
+        // Construir y fusionar edificios estándar (excepto los dos hitos reemplazados por modelos multiparte)
+        for (const b of data.buildings) {
+          if (churchBuilding && b.id === churchBuilding.id) continue;
+          if (townhallBuilding && b.id === townhallBuilding.id) continue;
+
+          // Evitar colisión visual directa si un edificio sin tag coincide exactamente con nuestro hito fallback
+          if (!churchBuilding && Math.hypot(b.cx - churchPos.x, b.cz - churchPos.z) < 12) continue;
+          if (!townhallBuilding && Math.hypot(b.cx - townhallPos.x, b.cz - townhallPos.z) < 11) continue;
+
+          const tintWall = wallPalette[Math.floor(rnd() * wallPalette.length)];
+          const tintRoof = roofPalette[Math.floor(rnd() * roofPalette.length)];
+          const isPitched = b.area < 460 && b.height <= 14.5 && b.building !== 'warehouse' && b.building !== 'industrial';
+          const parts = buildExtrudedBuildingParts(b.pts, b.height, tintWall, tintRoof, isPitched);
+
+          wallGeos.push(parts.wallGeo);
+          if (parts.roofGeo) roofGeos.push(parts.roofGeo);
+          if (parts.flatGeo) flatGeos.push(parts.flatGeo);
+          sceneRefs.colliders.push(parts.collider);
+        }
+
+        if (wallGeos.length > 0) {
+          const mergedWalls = BufferGeometryUtils.mergeGeometries(wallGeos, false);
+          const wallsMesh = new THREE.Mesh(mergedWalls, materials.wallOrtho);
+          wallsMesh.castShadow = !isSoftwareGl;
+          wallsMesh.receiveShadow = true;
+          cityGroup.add(wallsMesh);
+          sceneRefs.wallsMesh = wallsMesh;
+
+          // Contornos limpios para el modo Maqueta Blanca Arquitectónica
+          const edgesGeo = new THREE.EdgesGeometry(mergedWalls, 26);
+          const edgesMesh = new THREE.LineSegments(edgesGeo, materials.edgeWhite);
+          edgesMesh.visible = false;
+          cityGroup.add(edgesMesh);
+          sceneRefs.edgesMesh = edgesMesh;
+
+          wallGeos.forEach(g => g.dispose());
+        }
+
+        if (roofGeos.length > 0) {
+          const mergedRoofs = BufferGeometryUtils.mergeGeometries(roofGeos, false);
+          const roofsMesh = new THREE.Mesh(mergedRoofs, materials.roofOrtho);
+          roofsMesh.castShadow = !isSoftwareGl;
+          roofsMesh.receiveShadow = true;
+          cityGroup.add(roofsMesh);
+          sceneRefs.roofsMesh = roofsMesh;
+          roofGeos.forEach(g => g.dispose());
+        }
+
+        if (flatGeos.length > 0) {
+          const mergedFlat = BufferGeometryUtils.mergeGeometries(flatGeos, false);
+          const flatMesh = new THREE.Mesh(mergedFlat, materials.flatRoofOrtho);
+          flatMesh.castShadow = !isSoftwareGl;
+          flatMesh.receiveShadow = true;
+          cityGroup.add(flatMesh);
+          sceneRefs.flatRoofsMesh = flatMesh;
+          flatGeos.forEach(g => g.dispose());
+        }
+
+        // Red viaria
+        const roadGeo = buildRoadRibbonGeometry(data.roads);
+        if (roadGeo) {
+          const roadsMesh = new THREE.Mesh(roadGeo, materials.roadOrtho);
+          roadsMesh.receiveShadow = true;
+          cityGroup.add(roadsMesh);
+          sceneRefs.roadsMesh = roadsMesh;
+        }
+
+        // Plaza Mayor y hitos arquitectónicos destacados
+        cityGroup.add(createPlazaMayorEnsemble(plazaPos.x, plazaPos.z));
+
+        // Calcular orientación principal del edificio real de la iglesia (para calzar la ortofoto)
+        let churchRotY = -0.14;
+        if (churchBuilding && Array.isArray(churchBuilding.pts) && churchBuilding.pts.length >= 2) {
+          let bestLen = 0;
+          for (let i = 0; i < churchBuilding.pts.length; i++) {
+            const a = churchBuilding.pts[i];
+            const b = churchBuilding.pts[(i + 1) % churchBuilding.pts.length];
+            const dx = b[0] - a[0];
+            const dz = b[1] - a[1];
+            const len = Math.hypot(dx, dz);
+            if (len > bestLen) {
+              bestLen = len;
+              churchRotY = -Math.atan2(dz, dx);
+            }
+          }
+        }
+
+        const churchGroup = createChurchLandmark(churchPos.x, churchPos.z, churchRotY);
+        cityGroup.add(churchGroup);
+        sceneRefs.churchGroup = churchGroup;
+        sceneRefs.colliders.push({
+          minX: churchPos.x - 14, maxX: churchPos.x + 14,
+          minZ: churchPos.z - 8, maxZ: churchPos.z + 8,
+          height: 32
+        });
+
+        const townhallGroup = createTownHallLandmark(townhallPos.x, townhallPos.z, 0);
+        cityGroup.add(townhallGroup);
+        sceneRefs.townhallGroup = townhallGroup;
+        sceneRefs.colliders.push({
+          minX: townhallPos.x - 13, maxX: townhallPos.x + 13,
+          minZ: townhallPos.z - 7, maxZ: townhallPos.z + 7,
+          height: 13
+        });
+
+        // Actualizar presets de cámara dinámicamente según hitos detectados
+        sceneRefs.landmarksPos.overview = {
+          pos: new THREE.Vector3(245, 195, 315),
+          target: new THREE.Vector3((churchPos.x + plazaPos.x) * 0.5, 6, (churchPos.z + plazaPos.z) * 0.5 - 25)
+        };
+        sceneRefs.landmarksPos.plaza = {
+          pos: new THREE.Vector3(plazaPos.x - 38, 34, plazaPos.z + 60),
+          target: new THREE.Vector3(plazaPos.x, 4, plazaPos.z - 8)
+        };
+        sceneRefs.landmarksPos.church = {
+          pos: new THREE.Vector3(churchPos.x + 62, 44, churchPos.z + 60),
+          target: new THREE.Vector3(churchPos.x - 2, 13, churchPos.z)
+        };
+
+        // Arbolado de Tierra de Pinares (excluyendo la Plaza Mayor)
+        cityGroup.add(createCastilianTrees(sceneRefs.colliders, plazaPos));
+
+        // Etiquetas flotantes (hitos + hasta 10 calles principales sin duplicados)
+        addFloatingLabel('Iglesia de Ntra. Sra. del Milagro', churchPos.x - 2, 37, churchPos.z, 'landmark');
+        addFloatingLabel('Ayuntamiento', townhallPos.x, 18.5, townhallPos.z, 'landmark');
+        addFloatingLabel('Plaza Mayor', plazaPos.x, 6.8, plazaPos.z, 'landmark');
+
+        const seenStreets = new Set(['plaza mayor']);
+        let streetCount = 0;
+        for (const r of data.roads) {
+          if (!r.name || streetCount >= 10) continue;
+          const key = r.name.trim().toLowerCase();
+          if (seenStreets.has(key)) continue;
+          if (!r.pts || r.pts.length < 2) continue;
+          const mid = r.pts[Math.floor(r.pts.length / 2)];
+          if (Math.hypot(mid[0], mid[1]) > 310) continue;
+          seenStreets.add(key);
+          addFloatingLabel(r.name, mid[0], 5.5, mid[1], 'street');
+          streetCount++;
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  8. ESTADO INTERACTIVO, CÁMARAS, PASEO, VUELO Y CONTROLES
+       * ══════════════════════════════════════════════════════════════════ */
+      const state = {
+        visualMode: 'ortho',   // 'ortho' | 'white'
+        cameraMode: 'orbit',   // 'orbit' | 'walk' | 'fly'
+        hour: 11.2,
+        fogEnabled: true,
+        labelsEnabled: true,
+        dockCollapsed: false,
+        walkYaw: -0.35,
+        walkPitch: 0.0,
+        keys: new Set(),
+        joystickX: 0,
+        joystickY: 0,
+        flyUpPressed: false,
+        flyDownPressed: false,
+        transition: null // { targetPos, targetLook }
+      };
+
+      const _vec3A = new THREE.Vector3();
+      const _vec3B = new THREE.Vector3();
+      const _projVec = new THREE.Vector3();
+
+      function applyVisualMode(mode) {
+        state.visualMode = mode;
+        const isWhite = mode === 'white';
+        document.body.dataset.view = mode;
+
+        dom.btnModeOrtho.classList.toggle('active', !isWhite);
+        dom.btnModeOrtho.setAttribute('aria-pressed', String(!isWhite));
+        dom.btnModeWhite.classList.toggle('active', isWhite);
+        dom.btnModeWhite.setAttribute('aria-pressed', String(isWhite));
+
+        terrainMesh.material = isWhite ? materials.terrainWhite : materials.terrainOrtho;
+        outerSkirt.material = isWhite ? materials.terrainWhite : materials.outerSkirt;
+        plinthBorder.visible = isWhite;
+
+        if (sceneRefs.wallsMesh) sceneRefs.wallsMesh.material = isWhite ? materials.wallWhite : materials.wallOrtho;
+        if (sceneRefs.roofsMesh) sceneRefs.roofsMesh.material = isWhite ? materials.roofWhite : materials.roofOrtho;
+        if (sceneRefs.flatRoofsMesh) sceneRefs.flatRoofsMesh.material = isWhite ? materials.flatRoofWhite : materials.flatRoofOrtho;
+        if (sceneRefs.roadsMesh) sceneRefs.roadsMesh.material = isWhite ? materials.roadWhite : materials.roadOrtho;
+        if (sceneRefs.edgesMesh) sceneRefs.edgesMesh.visible = isWhite;
+        if (sceneRefs.plazaPaving) sceneRefs.plazaPaving.material = isWhite ? materials.plazaPavingWhite : materials.plazaPavingOrtho;
+        if (sceneRefs.pineCrowns) {
+          sceneRefs.pineCrowns.material = isWhite ? materials.foliageWhite : materials.foliage;
+          const colors = isWhite ? sceneRefs.pineColorsWhite : sceneRefs.pineColorsOrtho;
+          if (colors && sceneRefs.pineCrowns.instanceColor) {
+            sceneRefs.pineCrowns.instanceColor.array.set(colors);
+            sceneRefs.pineCrowns.instanceColor.needsUpdate = true;
+          }
+        }
+        if (sceneRefs.pineTrunks) {
+          sceneRefs.pineTrunks.material = isWhite ? materials.flatRoofWhite : materials.trunk;
+        }
+
+        // Hitos arquitectónicos también se unifican con la estética de maqueta blanca
+        for (const landmark of [sceneRefs.churchGroup, sceneRefs.townhallGroup]) {
+          if (!landmark?.userData?.orthoMats) continue;
+          for (const entry of landmark.userData.orthoMats) {
+            entry.mesh.material = isWhite ? materials.wallWhite : entry.mat;
+          }
+        }
+
+        requestRender();
+      }
+
+      function applySolarTime(hour) {
+        state.hour = hour;
+        dom.timeReadout.textContent = formatClock(hour);
+        const s = evaluateSolarState(hour);
+
+        sunLight.position.set(s.sunX, s.sunY, s.sunZ);
+        sunLight.color.copy(s.sunColor);
+        sunLight.intensity = s.sunIntensity;
+
+        hemiLight.color.copy(s.hemiSky);
+        hemiLight.groundColor.copy(s.hemiGround);
+        hemiLight.intensity = s.hemiIntensity;
+
+        rimLight.intensity = THREE.MathUtils.lerp(0.24, 0.52, s.dayFactor);
+
+        sunDisc.position.set(s.sunX * 2.5, s.sunY * 2.5, s.sunZ * 2.5);
+        sunDisc.visible = s.elevation > 0.01;
+        sunDisc.material.color.copy(s.sunColor);
+
+        scene.background.copy(s.skyColor);
+        if (scene.fog) {
+          scene.fog.color.copy(s.skyColor);
+          scene.fog.density = state.fogEnabled ? 0.00088 : 0.0;
+        }
+        scene.environmentIntensity = s.envIntensity;
+        renderer.toneMappingExposure = s.exposure;
+
+        // Estrellas nocturnas
+        starMat.opacity = THREE.MathUtils.clamp((s.nightFactor - 0.15) * 1.15, 0, 0.9);
+
+        // Iluminación nocturna de ventanas y farolas
+        const nightGlow = THREE.MathUtils.clamp((s.nightFactor - 0.05) * 1.4, 0, 1.35);
+        materials.wallOrtho.emissiveIntensity = nightGlow * 0.72;
+        materials.lanternGlass.emissiveIntensity = nightGlow * 2.2;
+        for (const pl of sceneRefs.lanternLights) {
+          pl.intensity = nightGlow * 36;
+        }
+
+        requestRender();
+      }
+
+      function flyToPreset(name) {
+        const preset = sceneRefs.landmarksPos[name];
+        if (!preset) return;
+        if (state.cameraMode !== 'orbit') setCameraMode('orbit');
+
+        dom.btnViewOverview.classList.toggle('active', name === 'overview');
+        dom.btnViewPlaza.classList.toggle('active', name === 'plaza');
+        dom.btnViewChurch.classList.toggle('active', name === 'church');
+
+        state.transition = {
+          pos: preset.pos.clone(),
+          target: preset.target.clone()
+        };
+        requestRender();
+      }
+
+      function setCameraMode(mode) {
+        state.cameraMode = mode;
+        state.transition = null;
+        document.body.dataset.camera = mode;
+
+        dom.btnCamOrbit.classList.toggle('active', mode === 'orbit');
+        dom.btnCamOrbit.setAttribute('aria-pressed', String(mode === 'orbit'));
+        dom.btnCamWalk.classList.toggle('active', mode === 'walk');
+        dom.btnCamWalk.setAttribute('aria-pressed', String(mode === 'walk'));
+        dom.btnCamFly.classList.toggle('active', mode === 'fly');
+        dom.btnCamFly.setAttribute('aria-pressed', String(mode === 'fly'));
+
+        dom.orbitPresetsGroup.style.display = mode === 'orbit' ? 'flex' : 'none';
+        dom.joystick.classList.toggle('visible', mode === 'walk');
+        dom.flyControls.classList.toggle('visible', mode === 'fly');
+
+        if (mode === 'orbit') {
+          controls.enabled = true;
+          dom.modeHint.classList.remove('visible');
+          controls.target.set(
+            camera.position.x - Math.sin(state.walkYaw) * 40,
+            Math.max(2, Math.min(18, camera.position.y * 0.25)),
+            camera.position.z - Math.cos(state.walkYaw) * 40
+          );
+          if (camera.position.y < 14) camera.position.y = 48;
+          controls.update();
+        } else if (mode === 'walk') {
+          controls.enabled = false;
+          // Posicionar en el centro despejado de la Plaza Mayor mirando hacia la Iglesia
+          const plazaTarget = sceneRefs.landmarksPos.plaza.target;
+          camera.position.set(plazaTarget.x - 10, 1.70, plazaTarget.z + 24);
+          const churchTarget = sceneRefs.landmarksPos.church.target;
+          state.walkYaw = Math.atan2(camera.position.x - churchTarget.x, camera.position.z - churchTarget.z);
+          state.walkPitch = 0.08;
+          applyFirstPersonLook();
+          dom.modeHint.textContent = 'Paseo (1,70 m) · WASD mover · Mayús correr · Arrastra para mirar';
+          dom.modeHint.classList.add('visible');
+        } else if (mode === 'fly') {
+          controls.enabled = false;
+          camera.position.y = Math.max(camera.position.y, 26);
+          const dir = _vec3A;
+          camera.getWorldDirection(dir);
+          state.walkYaw = Math.atan2(-dir.x, -dir.z);
+          state.walkPitch = Math.asin(THREE.MathUtils.clamp(dir.y, -0.95, 0.95));
+          dom.modeHint.textContent = 'Vuelo libre · WASD mover · Q bajar · E subir · Mayús rápido';
+          dom.modeHint.classList.add('visible');
+        }
+
+        requestRender();
+      }
+
+      function applyFirstPersonLook() {
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = state.walkYaw;
+        camera.rotation.x = state.walkPitch;
+        camera.rotation.z = 0;
+      }
+
+      // Colisión simple con edificios en modo Paseo
+      function isInsideBuilding(x, z, margin = 0.9) {
+        for (let i = 0; i < sceneRefs.colliders.length; i++) {
+          const c = sceneRefs.colliders[i];
+          if (x > c.minX - margin && x < c.maxX + margin && z > c.minZ - margin && z < c.maxZ + margin) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      function updateFreeCamera(dt) {
+        if (state.cameraMode === 'orbit') return false;
+
+        let forward = 0;
+        let strafe = 0;
+        let vertical = 0;
+
+        if (state.keys.has('KeyW') || state.keys.has('ArrowUp')) forward += 1;
+        if (state.keys.has('KeyS') || state.keys.has('ArrowDown')) forward -= 1;
+        if (state.keys.has('KeyD') || state.keys.has('ArrowRight')) strafe += 1;
+        if (state.keys.has('KeyA') || state.keys.has('ArrowLeft')) strafe -= 1;
+        if (state.cameraMode === 'fly') {
+          if (state.keys.has('KeyE') || state.flyUpPressed) vertical += 1;
+          if (state.keys.has('KeyQ') || state.flyDownPressed) vertical -= 1;
+        }
+
+        // Combinar joystick táctil en Paseo
+        forward -= state.joystickY;
+        strafe += state.joystickX;
+
+        const moving = Math.abs(forward) > 0.01 || Math.abs(strafe) > 0.01 || Math.abs(vertical) > 0.01;
+        if (!moving) return false;
+
+        const sprint = state.keys.has('ShiftLeft') || state.keys.has('ShiftRight');
+        const speed = state.cameraMode === 'walk'
+          ? (sprint ? 12.5 : 5.6)
+          : (sprint ? 88.0 : 38.0);
+
+        const sinY = Math.sin(state.walkYaw);
+        const cosY = Math.cos(state.walkYaw);
+
+        const dx = (-sinY * forward + cosY * strafe) * speed * dt;
+        const dz = (-cosY * forward - sinY * strafe) * speed * dt;
+
+        const nextX = THREE.MathUtils.clamp(camera.position.x + dx, -HALF_AREA + 10, HALF_AREA - 10);
+        const nextZ = THREE.MathUtils.clamp(camera.position.z + dz, -HALF_AREA + 10, HALF_AREA - 10);
+
+        if (state.cameraMode === 'walk') {
+          if (!isInsideBuilding(nextX, camera.position.z)) camera.position.x = nextX;
+          if (!isInsideBuilding(camera.position.x, nextZ)) camera.position.z = nextZ;
+          camera.position.y = 1.70;
+        } else {
+          camera.position.x = nextX;
+          camera.position.z = nextZ;
+          camera.position.y = THREE.MathUtils.clamp(camera.position.y + vertical * speed * dt, 3.0, 420.0);
+        }
+
+        applyFirstPersonLook();
+        return true;
+      }
+
+      // Actualizar etiquetas flotantes 2D proyectadas desde el mundo 3D (con anticolisión)
+      function updateLabels() {
+        if (!state.labelsEnabled || sceneRefs.labels.length === 0) return;
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        const placed = [];
+        for (let i = 0; i < sceneRefs.labels.length; i++) {
+          const item = sceneRefs.labels[i];
+          _projVec.copy(item.pos).project(camera);
+          const dist = camera.position.distanceTo(item.pos);
+          const visible = _projVec.z >= -1 && _projVec.z <= 1 && dist < (item.kind === 'landmark' ? 950 : 460);
+          if (!visible) {
+            item.el.style.display = 'none';
+            continue;
+          }
+          const sx = (_projVec.x * 0.5 + 0.5) * width;
+          const sy = (-_projVec.y * 0.5 + 0.5) * height;
+          if (sx < 40 || sx > width - 40 || sy < 70 || sy > height - 92) {
+            item.el.style.display = 'none';
+            continue;
+          }
+          if (item.kind === 'street') {
+            let collides = false;
+            for (let j = 0; j < placed.length; j++) {
+              const p = placed[j];
+              if (Math.abs(sx - p.x) < 120 && Math.abs(sy - p.y) < 28) {
+                collides = true;
+                break;
+              }
+            }
+            if (collides) {
+              item.el.style.display = 'none';
+              continue;
+            }
+          }
+          placed.push({ x: sx, y: sy });
+          item.el.style.display = 'block';
+          item.el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        }
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  9. BUCLE DE RENDER BAJO DEMANDA + GUARDIA SOFTWARE WEBGL
+       * ══════════════════════════════════════════════════════════════════ */
+      let renderBusy = false;
+      let renderDirty = false;
+      let lastFrameTs = performance.now();
+
+      function afterDraw(cb) {
+        const gl = renderer.getContext();
+        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl.flush();
+        const poll = () => {
+          const st = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
+          if (st === gl.UNSIGNALED) {
+            setTimeout(poll, 5);
+          } else {
+            if (sync) gl.deleteSync(sync);
+            setTimeout(cb, 75);
+          }
+        };
+        setTimeout(poll, 5);
+      }
+
+      function requestRender() {
+        if (renderBusy) {
+          renderDirty = true;
+          return;
+        }
+        renderBusy = true;
+        requestAnimationFrame((now) => {
+          renderDirty = false;
+          const dt = Math.min(0.08, Math.max(0.001, (now - lastFrameTs) * 0.001));
+          lastFrameTs = now;
+
+          let needsMoreFrames = false;
+
+          // Transición suave exponencial entre vistas rápidas
+          if (state.transition && state.cameraMode === 'orbit') {
+            const k = 1 - Math.exp(-5.5 * dt);
+            camera.position.lerp(state.transition.pos, k);
+            controls.target.lerp(state.transition.target, k);
+            if (camera.position.distanceTo(state.transition.pos) < 0.8 &&
+                controls.target.distanceTo(state.transition.target) < 0.4) {
+              camera.position.copy(state.transition.pos);
+              controls.target.copy(state.transition.target);
+              state.transition = null;
+            } else {
+              needsMoreFrames = true;
+            }
+          }
+
+          if (state.cameraMode === 'orbit') {
+            const changed = controls.update();
+            if (changed && !isSoftwareGl) needsMoreFrames = true;
+          } else {
+            if (updateFreeCamera(dt)) needsMoreFrames = true;
+          }
+
+          renderer.render(scene, camera);
+          updateLabels();
+
+          const done = () => {
+            renderBusy = false;
+            if (renderDirty || needsMoreFrames) requestRender();
+          };
+          if (isSoftwareGl) afterDraw(done);
+          else done();
+        });
+      }
+
+      controls.addEventListener('change', requestRender);
+      controls.addEventListener('start', () => {
+        // Cancelar vuelo automático cuando el usuario mueve manualmente la cámara
+        state.transition = null;
+      });
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  10. EVENTOS UI, TECLADO, MIRADA TÁCTIL Y JOYSTICK VIRTUAL
+       * ══════════════════════════════════════════════════════════════════ */
+      dom.btnModeOrtho.addEventListener('click', () => applyVisualMode('ortho'));
+      dom.btnModeWhite.addEventListener('click', () => applyVisualMode('white'));
+
+      dom.btnCamOrbit.addEventListener('click', () => setCameraMode('orbit'));
+      dom.btnCamWalk.addEventListener('click', () => setCameraMode('walk'));
+      dom.btnCamFly.addEventListener('click', () => setCameraMode('fly'));
+
+      dom.btnViewOverview.addEventListener('click', () => flyToPreset('overview'));
+      dom.btnViewPlaza.addEventListener('click', () => flyToPreset('plaza'));
+      dom.btnViewChurch.addEventListener('click', () => flyToPreset('church'));
+
+      dom.solarSlider.addEventListener('input', (e) => {
+        applySolarTime(parseFloat(e.target.value));
+      });
+
+      dom.btnToggleFog.addEventListener('click', () => {
+        state.fogEnabled = !state.fogEnabled;
+        dom.btnToggleFog.classList.toggle('active', state.fogEnabled);
+        dom.btnToggleFog.setAttribute('aria-pressed', String(state.fogEnabled));
+        applySolarTime(state.hour);
+      });
+
+      dom.btnToggleLabels.addEventListener('click', () => {
+        state.labelsEnabled = !state.labelsEnabled;
+        dom.btnToggleLabels.classList.toggle('active', state.labelsEnabled);
+        dom.btnToggleLabels.setAttribute('aria-pressed', String(state.labelsEnabled));
+        dom.labelsLayer.classList.toggle('hidden', !state.labelsEnabled);
+        requestRender();
+      });
+
+      function toggleDock() {
+        state.dockCollapsed = !state.dockCollapsed;
+        dom.dockWrapper.classList.toggle('collapsed', state.dockCollapsed);
+        dom.btnDockToggle.setAttribute('aria-expanded', String(!state.dockCollapsed));
+        dom.btnDockToggle.textContent = state.dockCollapsed ? '▴ Mostrar controles' : '▾ Ocultar controles';
+      }
+      dom.btnDockToggle.addEventListener('click', toggleDock);
+
+      dom.btnInfo.addEventListener('click', () => dom.infoModal.classList.add('open'));
+      dom.btnInfoClose.addEventListener('click', () => dom.infoModal.classList.remove('open'));
+      dom.infoModal.addEventListener('click', (e) => {
+        if (e.target === dom.infoModal) dom.infoModal.classList.remove('open');
+      });
+
+      dom.btnClearCache.addEventListener('click', () => {
+        try { localStorage.removeItem(CACHE_KEY); } catch {}
+        window.location.reload();
+      });
+
+      // Teclado global (WASD, flechas, Mayús, Q/E, H, Escape)
+      window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.code === 'Escape' && dom.infoModal.classList.contains('open')) {
+          dom.infoModal.classList.remove('open');
+          return;
+        }
+        if (e.code === 'KeyH') {
+          toggleDock();
+          return;
+        }
+        state.keys.add(e.code);
+        if (state.cameraMode !== 'orbit') requestRender();
+      });
+      window.addEventListener('keyup', (e) => {
+        state.keys.delete(e.code);
+      });
+
+      // Mirada libre con ratón / dedo en modos Paseo y Vuelo
+      let lookDragging = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (state.cameraMode === 'orbit') return;
+        lookDragging = true;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        renderer.domElement.setPointerCapture?.(e.pointerId);
+      });
+      renderer.domElement.addEventListener('pointermove', (e) => {
+        if (!lookDragging || state.cameraMode === 'orbit') return;
+        const dx = e.clientX - lastPointerX;
+        const dy = e.clientY - lastPointerY;
+        lastPointerX = e.clientX;
+        lastPointerY = e.clientY;
+        state.walkYaw -= dx * 0.0042;
+        state.walkPitch = THREE.MathUtils.clamp(state.walkPitch - dy * 0.0036, -1.25, 1.25);
+        applyFirstPersonLook();
+        requestRender();
+      });
+      function endLook() { lookDragging = false; }
+      renderer.domElement.addEventListener('pointerup', endLook);
+      renderer.domElement.addEventListener('pointercancel', endLook);
+
+      // Joystick virtual táctil para móviles/tablets (modo Paseo)
+      let joyActive = false;
+      let joyOriginX = 0;
+      let joyOriginY = 0;
+      const JOY_MAX = 36;
+
+      dom.joystick.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        joyActive = true;
+        const rect = dom.joystick.getBoundingClientRect();
+        joyOriginX = rect.left + rect.width * 0.5;
+        joyOriginY = rect.top + rect.height * 0.5;
+        dom.joystick.setPointerCapture?.(e.pointerId);
+        updateJoystick(e.clientX, e.clientY);
+      });
+      dom.joystick.addEventListener('pointermove', (e) => {
+        if (!joyActive) return;
+        e.stopPropagation();
+        updateJoystick(e.clientX, e.clientY);
+      });
+      function resetJoystick() {
+        joyActive = false;
+        state.joystickX = 0;
+        state.joystickY = 0;
+        dom.joystickKnob.style.transform = 'translate(0px, 0px)';
+      }
+      dom.joystick.addEventListener('pointerup', resetJoystick);
+      dom.joystick.addEventListener('pointercancel', resetJoystick);
+
+      function updateJoystick(px, py) {
+        let dx = px - joyOriginX;
+        let dy = py - joyOriginY;
+        const dist = Math.hypot(dx, dy);
+        if (dist > JOY_MAX) {
+          dx = (dx / dist) * JOY_MAX;
+          dy = (dy / dist) * JOY_MAX;
+        }
+        dom.joystickKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+        state.joystickX = dx / JOY_MAX;
+        state.joystickY = dy / JOY_MAX;
+        requestRender();
+      }
+
+      // Botones flotantes Subir/Bajar en modo Vuelo
+      function bindHoldButton(btn, key) {
+        btn.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          state[key] = true;
+          btn.classList.add('pressed');
+          requestRender();
+        });
+        const release = () => {
+          state[key] = false;
+          btn.classList.remove('pressed');
+        };
+        btn.addEventListener('pointerup', release);
+        btn.addEventListener('pointerleave', release);
+        btn.addEventListener('pointercancel', release);
+      }
+      bindHoldButton(dom.btnFlyUp, 'flyUpPressed');
+      bindHoldButton(dom.btnFlyDown, 'flyDownPressed');
+
+      // Ajuste responsive
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        requestRender();
+      });
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  11. ARRANQUE DE LA MAQUETA Y CARGA DE ORTOFOTO PNOA WMS 1.3.0
+       * ══════════════════════════════════════════════════════════════════ */
+      function loadPnoaOrthoTexture(bounds, roads) {
+        // Textura base inmediata para que el suelo nunca salga negro
+        const fallbackTex = createFallbackTerrainTexture(maxAniso, roads);
+        materials.terrainOrtho.map = fallbackTex;
+        materials.terrainOrtho.needsUpdate = true;
+
+        const wmsUrl = buildPnoaWmsUrl(bounds, 2048, 2048);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.decoding = 'async';
+        const timeout = setTimeout(() => {
+          img.src = '';
+        }, 12000);
+
+        img.onload = () => {
+          clearTimeout(timeout);
+          const pnoaTex = new THREE.Texture(img);
+          pnoaTex.colorSpace = THREE.SRGBColorSpace;
+          pnoaTex.anisotropy = maxAniso;
+          pnoaTex.needsUpdate = true;
+          materials.terrainOrtho.map = pnoaTex;
+          materials.terrainOrtho.needsUpdate = true;
+          fallbackTex.dispose();
+          requestRender();
+        };
+        img.onerror = () => {
+          clearTimeout(timeout);
+          // Mantener textura topográfica de respaldo limpia sin error visual
+        };
+        img.src = wmsUrl;
+      }
+
+      async function boot() {
+        const bounds = computeBounds();
+        if (AUTOSTART) {
+          dom.loadingOverlay.classList.add('hidden');
+        }
+
+        const { data, source } = await loadOsmData(bounds);
+
+        if (source === 'cache') {
+          dom.cacheStatus.textContent = `Origen: caché local (${data.buildings.length} edificios)`;
+        } else if (source === 'live') {
+          dom.cacheStatus.textContent = `Origen: OpenStreetMap en vivo (${data.buildings.length} edificios)`;
+        } else {
+          dom.cacheStatus.textContent = `Origen: trazado local de respaldo (${data.buildings.length} edificios)`;
+          showNotice('Overpass no respondió. Mostrando maqueta de respaldo de Valdestillas; pulsa «i» para reintentar.', 9000);
+        }
+
+        setProgress(70, 'Extruyendo manzanas, calles e hitos de Valdestillas…');
+        await new Promise(r => setTimeout(r, 16));
+        buildCityFromOsm(data);
+
+        setProgress(86, 'Solicitando ortofoto oficial PNOA del IGN…');
+        loadPnoaOrthoTexture(bounds, data.roads);
+
+        applySolarTime(state.hour);
+        flyToPreset('overview');
+        // Colocar cámara directamente en la vista general inicial
+        const ov = sceneRefs.landmarksPos.overview;
+        camera.position.copy(ov.pos);
+        controls.target.copy(ov.target);
+        controls.update();
+        state.transition = null;
+
+        if (!isSoftwareGl) {
+          renderer.compile(scene, camera);
+        }
+
+        setProgress(100, 'Maqueta lista');
+        document.body.dataset.state = 'ready';
+        requestRender();
+
+        setTimeout(() => {
+          dom.loadingOverlay.classList.add('hidden');
+        }, AUTOSTART ? 0 : 280);
+      }
+
+      boot();
+    </script>
+  </body>
+</html>

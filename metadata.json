@@ -1,0 +1,6 @@
+{
+  "name": "Valdestillas 3D — Maqueta Interactiva",
+  "description": "Maqueta arquitectónica 3D interactiva del casco urbano de Valdestillas (Valladolid, España) con datos OpenStreetMap y ortofoto oficial PNOA del IGN.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
