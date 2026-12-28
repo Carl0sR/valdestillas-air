@@ -1566,6 +1566,19 @@
         'https://overpass-api.de/api/interpreter',
         'https://overpass.kumi.systems/api/interpreter',
         'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
+
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
       ];
 
       function computeBounds() {
@@ -2620,7 +2633,20 @@ out tags geom;`;
           [-72, -16, 13, 22, 0.04, 7.4], [-72, 12, 13, 20, 0.04, 6.8],
           // Norte de Ayuntamiento
           [-56, -68, 18, 11, 0.06, 6.6], [-28, -72, 16, 11, 0.02, 7.2], [2, -74, 18, 10, -0.06, 6.4], [32, -72, 17, 11, -0.1, 7.0],
-        ];
+  
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
+      ];
         for (const [cx, cz, w, d, a, h] of ringBlocks) pushRect(cx, cz, w, d, a, h);
 
         // Tejido urbano periférico con alineación orgánica
@@ -2851,6 +2877,31 @@ out tags geom;`;
        *  6. MATERIALES REALES Y MAQUETA BLANCA ARQUITECTÓNICA
        * ══════════════════════════════════════════════════════════════════ */
       const wallTex = createCastilianWallTexture(maxAniso);
+
+
+      function loadMedina48Model(scene) {
+        const loader = new THREE.GLTFLoader();
+        // Coordenadas oficiales: Lat 41.47135, Lon -4.77455
+        // Conversion a metros locales: geoToSceneLocal(41.47135, -4.77455)
+        const pos = geoToSceneLocal(41.47135, -4.77455);
+        
+        loader.load('./calle_medina_48.glb', (gltf) => {
+          const model = gltf.scene;
+          model.position.set(pos.x, 0, pos.z);
+          // Rotacion azimutal ~135 grados (fachada principal mirando al SE alineada con Calle Medina)
+          model.rotation.y = THREE.MathUtils.degToRad(135);
+          
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          scene.add(model);
+        });
+      }
+
+      loadMedina48Model(scene);
       const wallBumpTex = createCastilianWallBumpTexture(maxAniso);
       const wallEmissiveTex = createNightWindowEmissiveTexture(maxAniso);
       const roofTex = createTerracottaRoofTexture(maxAniso);
@@ -3656,7 +3707,20 @@ out tags geom;`;
           new THREE.Vector2(0.32, 1.92),
           new THREE.Vector2(0.24, 2.75),
           new THREE.Vector2(0.0, 2.95)
-        ];
+  
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
+      ];
         const centerSculpture = new THREE.Mesh(new THREE.LatheGeometry(lathePts, 16), materials.stone);
         centerSculpture.position.y = 0.85;
         centerSculpture.castShadow = !isSoftwareGl;
@@ -3671,7 +3735,20 @@ out tags geom;`;
         const benchDefs = [
           [0, -6.2, 0], [0, 6.2, Math.PI],
           [-7.6, 0, Math.PI / 2], [7.6, 0, -Math.PI / 2]
-        ];
+  
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
+      ];
         for (const [bx, bz, brot] of benchDefs) {
           const bench = new THREE.Group();
           bench.position.set(cx + bx, 0.08, cz + bz);
@@ -3708,7 +3785,20 @@ out tags geom;`;
         const lanternCoords = [
           [-13, -9], [0, -9], [13, -9],
           [-13, 9], [0, 9], [13, 9]
-        ];
+  
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
+      ];
         const postGeo = new THREE.CylinderGeometry(0.10, 0.17, 4.0, 8);
         const glassGeo = new THREE.CylinderGeometry(0.32, 0.20, 0.58, 6);
         const capGeo = new THREE.ConeGeometry(0.42, 0.34, 6);
@@ -4265,6 +4355,19 @@ out tags geom;`;
           isMajor: true,
           desc: 'Masa forestal de pino piñonero característica de Tierra de Pinares que abraza el margen oriental del valle del río Adaja.'
         }
+
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
       ];
 
       // Array combinado final de POIs activos en el mapa 3D (curados + OpenStreetMap)
@@ -5112,7 +5215,20 @@ out tags geom;`;
             { center: 420,  q: 1.45, lfoHz: 0.17, freqSwing: 115, ampHz: 0.23, layerGain: 0.44, offset: 0.0 },
             { center: 890,  q: 1.35, lfoHz: 0.21, freqSwing: 230, ampHz: 0.31, layerGain: 0.40, offset: 1.6 },
             { center: 1420, q: 1.55, lfoHz: 0.19, freqSwing: 340, ampHz: 0.27, layerGain: 0.28, offset: 3.1 }
-          ];
+    
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
+      ];
           const wallaBuffer = createPinkNoiseBuffer(ctx, 6);
           for (let i = 0; i < wallaBands.length; i++) {
             const cfg = wallaBands[i];
@@ -5321,7 +5437,20 @@ out tags geom;`;
             { ratio: 2.4, amp: 0.42, decay: 3.7 },
             { ratio: 3.0, amp: 0.28, decay: 3.1 },
             { ratio: 4.2, amp: 0.16, decay: 2.4 }
-          ];
+    
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
+      ];
           for (let i = 0; i < partials.length; i++) {
             const p = partials[i];
             const osc = ctx.createOscillator();
@@ -5603,7 +5732,20 @@ out tags geom;`;
             target: lm.nature.target.clone(),
             orbitSpeed: 0.065
           }
-        ];
+  
+        {
+          id: 'curated-calle-medina48',
+          name: 'Calle Medina 48 (Casa Molinera 1965)',
+          shortName: 'Calle Medina 48',
+          lat: 41.47135,
+          lon: -4.77455,
+          buildingHeight: 3.6,
+          category: 'patrimonio',
+          categoryLabel: 'Residencial',
+          isMajor: true,
+          desc: 'Casa molinera castellana del siglo XIX, fachada principal al SE, distribución frontal de vivienda con patio interior y anexos traseros. Referencia catastral 2030004UL5923S0001UY.'
+        },
+      ];
       }
 
       function easeInOutCubic(t) {
