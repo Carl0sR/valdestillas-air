@@ -2320,14 +2320,14 @@
       const METERS_PER_DEG_LAT = 111320;
       const COS_LAT = Math.cos(LAT_CENTER * Math.PI / 180);
       const METERS_PER_DEG_LON = METERS_PER_DEG_LAT * COS_LAT;
-      const CACHE_KEY = 'valdestillas_osm_v5'; // v5: incluye superficie de vías y plazas para la red viaria 3D
+      const CACHE_KEY = 'valdestillas_osm_v6'; // v6: incluye polígonos de zonas verdes (park, garden, grass, village_green, recreation_ground)
 
       // ACTUALIZAR AQUÍ CADA VEZ QUE SE AÑADA UNA NOVEDAD RELEVANTE
       // (se muestra en la pestaña «✨ Descubre» del modal de información)
       const NOVEDADES_RECIENTES = [
-        'Ortofoto HD por teselas y calles y vías 3D',
-        'Pavimentos diferenciados: asfalto, entrecalles y caminos',
-        'Sonido ambiente con campanas y terraza de plaza'
+        'Aceras con bordillo en calles urbanas y zonas verdes 3D',
+        'Tejado de teja árabe en Calle Medina 48 (Be)',
+        'Ortofoto HD por teselas y calles y vías 3D'
       ];
 
       // Calle Medina 48 — ficha catastral 2030004UL5923S0001UY
@@ -3075,7 +3075,7 @@
         // Convención UV de las cintas: U = a lo largo de la calle (eje X del lienzo),
         // V = a lo ancho de la calle (eje Y del lienzo). Así las aceras van en los bordes Y.
         if (type === 'asphalt') {
-          // Asfalto gris oscuro bien conservado con aceras claras laterales
+          // Asfalto gris oscuro bien conservado (las aceras son una capa aparte debajo, createSidewalkTexture)
           ctx.fillStyle = '#33373c';
           ctx.fillRect(0, 0, 512, 512);
           for (let i = 0; i < 14000; i++) {
@@ -3088,19 +3088,10 @@
           ctx.fillStyle = 'rgba(22, 25, 29, 0.22)';
           ctx.fillRect(0, 110, 512, 80);
           ctx.fillRect(0, 322, 512, 80);
-          // Aceras claras laterales + bordillo
-          ctx.fillStyle = '#b9b6ad';
-          ctx.fillRect(0, 0, 512, 58);
-          ctx.fillRect(0, 454, 512, 58);
-          ctx.fillStyle = 'rgba(90, 88, 82, 0.45)';
-          ctx.fillRect(0, 58, 512, 5);
-          ctx.fillRect(0, 449, 512, 5);
-          // Juntas de las losas de la acera
-          ctx.fillStyle = 'rgba(120, 117, 110, 0.35)';
-          for (let x = 0; x < 512; x += 64) {
-            ctx.fillRect(x, 0, 2, 58);
-            ctx.fillRect(x, 454, 2, 58);
-          }
+          // Márgenes de asfalto ligeramente gastados (sin acera pintada)
+          ctx.fillStyle = 'rgba(70, 74, 80, 0.35)';
+          ctx.fillRect(0, 0, 512, 26);
+          ctx.fillRect(0, 486, 512, 26);
         } else if (type === 'old') {
           // Asfalto viejo / ceniza / adoquín desgastado con grietas y bordes sin acera
           ctx.fillStyle = '#82868b';
@@ -3189,6 +3180,101 @@
         const tex = new THREE.CanvasTexture(c);
         tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
         tex.repeat.set(repeatX, repeatY);
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      // Acera / bordillo: baldosa de hormigón gris claro, franja de aparcamiento y bordillo marcado.
+      // Convención UV de las cintas: U = a lo largo de la calle (eje X), V = a lo ancho (eje Y).
+      function createSidewalkTexture(maxAniso) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const rnd = seededRand(5519);
+
+        // Base de hormigón gris claro
+        ctx.fillStyle = '#c3c0b8';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let i = 0; i < 16000; i++) {
+          const x = rnd() * 512, y = rnd() * 512;
+          const v = Math.floor(168 + rnd() * 46);
+          ctx.fillStyle = `rgb(${v},${v - 1},${v - 4})`;
+          ctx.fillRect(x, y, 1.8, 1.8);
+        }
+        // Losas de baldosa: juntas en el sentido longitudinal (a lo largo de la vía)
+        ctx.fillStyle = 'rgba(96, 94, 88, 0.42)';
+        for (let x = 0; x < 512; x += 64) ctx.fillRect(x, 0, 3, 512);
+        // Junta entre las dos piezas de hormigón (a lo ancho de la calzada)
+        ctx.fillRect(0, 254, 512, 4);
+        // Variación sutil de baldosas
+        for (let x = 0; x < 512; x += 64) {
+          for (const y0 of [0, 258]) {
+            const a = 0.04 + rnd() * 0.09;
+            ctx.fillStyle = rnd() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(70,70,66,${a})`;
+            ctx.fillRect(x + 3, y0, 61, 254);
+          }
+        }
+        // Bordillo marcado en los dos bordes exteriores (donde la acera toca la fachada)
+        ctx.fillStyle = '#e2dfd6';
+        ctx.fillRect(0, 0, 512, 16);
+        ctx.fillRect(0, 496, 512, 16);
+        ctx.fillStyle = 'rgba(74, 72, 66, 0.62)';
+        ctx.fillRect(0, 16, 512, 6);
+        ctx.fillRect(0, 490, 512, 6);
+        // Línea-guía interior (separación acera / borde de calzada)
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+        ctx.fillRect(0, 30, 512, 4);
+        ctx.fillRect(0, 478, 512, 4);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      // Césped natural variado: verdes cálidos y micro-grano orgánico (sin verde flúor)
+      function createGrassTexture(maxAniso) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const rnd = seededRand(7717);
+
+        ctx.fillStyle = '#5d7440';
+        ctx.fillRect(0, 0, 512, 512);
+        // Manchas amplias de tono (más claro / más seco / más sombreado)
+        const patches = ['#6f8148', '#7b8550', '#536a3b', '#68794a', '#868a58'];
+        for (let i = 0; i < 70; i++) {
+          ctx.fillStyle = patches[Math.floor(rnd() * patches.length)];
+          ctx.globalAlpha = 0.28 + rnd() * 0.3;
+          ctx.beginPath();
+          ctx.ellipse(rnd() * 512, rnd() * 512, 18 + rnd() * 70, 12 + rnd() * 46, rnd() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        // Micro-grano orgánico: briznas y matas
+        for (let i = 0; i < 26000; i++) {
+          const x = rnd() * 512, y = rnd() * 512;
+          const r = 46 + rnd() * 34, g = 84 + rnd() * 46, b = 34 + rnd() * 24;
+          ctx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${0.35 + rnd() * 0.5})`;
+          ctx.fillRect(x, y, 1 + rnd() * 1.6, 1 + rnd() * 2.6);
+        }
+        // Briznas más claras / secas
+        ctx.lineWidth = 1;
+        for (let i = 0; i < 1400; i++) {
+          const x = rnd() * 512, y = rnd() * 512;
+          ctx.strokeStyle = rnd() > 0.5 ? 'rgba(150,150,92,0.45)' : 'rgba(54,74,36,0.45)';
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + (rnd() - 0.5) * 3, y - 2 - rnd() * 3);
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = maxAniso;
         return tex;
       }
@@ -3296,8 +3382,8 @@
   way["name"]["leisure"](${bbox});
   node["name"]["railway"](${bbox});
   way["name"]["railway"](${bbox});
-  way["leisure"="park"](${bbox});
-  way["landuse"~"grass|forest"](${bbox});
+  way["leisure"~"park|garden"](${bbox});
+  way["landuse"~"grass|village_green|recreation_ground|forest"](${bbox});
   way["natural"="wood"](${bbox});
   node["natural"="tree"](${bbox});
   way["natural"="water"](${bbox});
@@ -3475,15 +3561,29 @@ out tags geom;`;
                 });
               }
             }
-          } else if (tags.leisure === 'park' || tags.landuse === 'grass' || tags.landuse === 'forest' || tags.natural === 'wood') {
+          } else if (
+            tags.leisure === 'park' || tags.leisure === 'garden' ||
+            ['grass', 'forest', 'village_green', 'recreation_ground'].includes(tags.landuse) ||
+            tags.natural === 'wood'
+          ) {
             const poly = stripClosingVertex(localPts);
             if (poly.length >= 3) {
               const { area, cx, cz } = polygonAreaAndCentroid(poly);
-              if (Math.abs(area) >= 25 && inMapBounds(cx, cz, 80)) {
+              const minGreenArea = tags.leisure === 'garden' ? 12 : 25;
+              if (Math.abs(area) >= minGreenArea && inMapBounds(cx, cz, 80)) {
                 const geoCenter = localToLatLon(cx, cz);
                 maybePushOsmPoi(el, geoCenter.lat, geoCenter.lon, cx, cz, 2.0);
+                const isForest = tags.landuse === 'forest' || tags.natural === 'wood';
+                let kind = 'grass';
+                if (isForest) kind = 'forest';
+                else if (tags.leisure === 'park') kind = 'park';
+                else if (tags.leisure === 'garden') kind = 'garden';
+                else if (tags.landuse === 'village_green' || tags.landuse === 'recreation_ground') kind = 'village_green';
                 greenAreas.push({
-                  kind: (tags.landuse === 'forest' || tags.natural === 'wood') ? 'forest' : 'park',
+                  kind,
+                  green: !isForest,
+                  leisure: tags.leisure || '',
+                  landuse: tags.landuse || '',
                   name: tags.name || '',
                   cx: Number(cx.toFixed(1)),
                   cz: Number(cz.toFixed(1)),
@@ -3712,6 +3812,7 @@ out tags geom;`;
        *  5. INICIALIZACIÓN THREE.JS, ESCENA Y ENTORNO
        * ══════════════════════════════════════════════════════════════════ */
       let renderer, scene, camera, controls;
+      let medinaRoofMaterial = null; // Teja árabe procedural aplicada a la cubierta de Calle Medina 48 (Be)
       try {
         renderer = new THREE.WebGLRenderer({
           antialias: !isSoftwareGl,
@@ -3849,6 +3950,8 @@ out tags geom;`;
       const pavementAsphaltBump = createGroundGrainTexture(maxAniso, 1, 1);
       const pavementOldBump = createGroundGrainTexture(maxAniso, 1, 1);
       const pavementDirtBump = createGroundGrainTexture(maxAniso, 1, 1);
+      const sidewalkTex = createSidewalkTexture(maxAniso);
+      const grassTex = createGrassTexture(maxAniso);
 
       const materials = {
         terrainOrtho: new THREE.MeshStandardMaterial({
@@ -3917,8 +4020,8 @@ out tags geom;`;
           opacity: 0.34,
           depthWrite: false,
           polygonOffset: true,
-          polygonOffsetFactor: -2,
-          polygonOffsetUnits: -2
+          polygonOffsetFactor: -3,
+          polygonOffsetUnits: -4
         }),
         stone: new THREE.MeshStandardMaterial({ color: 0xd8cdb8, roughness: 0.88, metalness: 0.0 }),
         stoneDark: new THREE.MeshStandardMaterial({ color: 0xbcae97, roughness: 0.90, metalness: 0.0 }),
@@ -3963,12 +4066,37 @@ out tags geom;`;
           polygonOffsetUnits: -1
         }),
         greenAreaOrtho: new THREE.MeshStandardMaterial({
-          color: 0x5c7d48,
-          roughness: 0.95,
+          color: 0xffffff,
+          map: grassTex,
+          bumpMap: groundGrainTex,
+          bumpScale: 0.05,
+          roughness: 0.96,
           metalness: 0.0,
           transparent: true,
-          opacity: 0.22,
+          opacity: 0.88,
           depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -2
+        }),
+        greenBorder: new THREE.MeshStandardMaterial({
+          color: 0xd9d4c4,
+          roughness: 0.9,
+          metalness: 0.0,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -3
+        }),
+        sidewalk: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: sidewalkTex,
+          bumpMap: groundGrainTex,
+          bumpScale: 0.025,
+          roughness: 0.9,
+          metalness: 0.0,
           polygonOffset: true,
           polygonOffsetFactor: -1,
           polygonOffsetUnits: -1
@@ -3983,8 +4111,8 @@ out tags geom;`;
           roughness: 0.86,
           metalness: 0.0,
           polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: -1
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2
         }),
         roadPavementOld: new THREE.MeshStandardMaterial({
           color: 0xffffff,
@@ -4015,6 +4143,16 @@ out tags geom;`;
        * ══════════════════════════════════════════════════════════════════ */
       const cityGroup = new THREE.Group();
       scene.add(cityGroup);
+
+      // Tejado de teja árabe para Calle Medina 48 (Be): misma textura procedural que las casas vecinas
+      medinaRoofMaterial = new THREE.MeshStandardMaterial({
+        color: 0xb65e3d,
+        map: roofTex,
+        bumpMap: roofBumpTex,
+        bumpScale: 0.12,
+        roughness: 0.78,
+        metalness: 0.04
+      });
 
       // Terreno exterior continuo para que el horizonte no corte en vacío
       const outerSkirt = new THREE.Mesh(
@@ -4322,8 +4460,11 @@ out tags geom;`;
         const asphaltGeos = [];
         const oldGeos = [];
         const dirtGeos = [];
-        const roadStats = { asphalt: 0, old: 0, dirt: 0, total: 0 };
-        const yOff = 0.09;
+        const sidewalkGeos = [];
+        const roadStats = { asphalt: 0, old: 0, dirt: 0, sidewalks: 0, total: 0 };
+        const yAsphalt = 0.055;
+        const ySidewalk = 0.035;
+        const SIDEWALK_EXTRA_HALF = 1.4; // acera de 1,4 m a cada lado (ancho total +2,8 m)
 
         for (const road of roads) {
           if (!road.pts || road.pts.length < 2) continue;
@@ -4341,6 +4482,7 @@ out tags geom;`;
           const isMain = ['primary', 'secondary', 'tertiary', 'trunk'].includes(hwTag);
           const isOldSurface = ['compacted', 'cobblestone', 'sett'].includes(surfTag);
           const isResidential = ['residential', 'unclassified', 'living_street'].includes(hwTag);
+          const hasSidewalk = ['residential', 'tertiary', 'secondary', 'living_street', 'primary'].includes(hwTag) && !isRural;
           // 1) Asfalto céntrico bien conservado · 2) Entrecalles viejas · 3) Caminos de tierra
           let matType = 'old';
           if (isRural) matType = 'dirt';
@@ -4348,8 +4490,13 @@ out tags geom;`;
 
           const targetGeos = matType === 'asphalt' ? asphaltGeos : (matType === 'old' ? oldGeos : dirtGeos);
           roadStats[matType]++;
+          if (hasSidewalk) roadStats.sidewalks++;
           const positions = [];
           const uvs = [];
+          const swPositions = [];
+          const swUvs = [];
+          let accLen = 0;
+          const swHalf = hw + SIDEWALK_EXTRA_HALF;
 
           for (let i = 0; i < road.pts.length - 1; i++) {
             const [ax, az] = road.pts[i];
@@ -4360,17 +4507,41 @@ out tags geom;`;
             if (len < 0.2) continue;
             const nx = (-dz / len) * hw;
             const nz = (dx / len) * hw;
+            const u0 = accLen / 10;
+            const u1 = (accLen + len) / 10;
 
             const p1x = ax + nx, p1z = az + nz;
             const p2x = ax - nx, p2z = az - nz;
             const p3x = bx - nx, p3z = bz - nz;
             const p4x = bx + nx, p4z = bz + nz;
 
+            // Asfalto: U a lo largo (u0→u1), V transversal (0→1)
             positions.push(
-              p1x, yOff, p1z, p4x, yOff, p4z, p3x, yOff, p3z,
-              p1x, yOff, p1z, p3x, yOff, p3z, p2x, yOff, p2z
+              p1x, yAsphalt, p1z, p2x, yAsphalt, p2z, p3x, yAsphalt, p3z,
+              p1x, yAsphalt, p1z, p3x, yAsphalt, p3z, p4x, yAsphalt, p4z
             );
-            uvs.push(0, 0, len / 10, 0, len / 10, 1, 0, 0, len / 10, 1, 0, 1);
+            uvs.push(u0, 0, u0, 1, u1, 1, u0, 0, u1, 1, u1, 0);
+
+            if (hasSidewalk) {
+              // Acera más ancha bajo la calzada: 1,4 m extra a cada lado, textura con U a lo largo
+              const snx = (-dz / len) * swHalf;
+              const snz = (dx / len) * swHalf;
+              const s1x = ax + snx, s1z = az + snz;
+              const s2x = ax - snx, s2z = az - snz;
+              const s3x = bx - snx, s3z = bz - snz;
+              const s4x = bx + snx, s4z = bz + snz;
+              // V proporcional al ancho total para que las losas mantengan proporción
+              const vWidth = (swHalf * 2) / 2.4;
+              swPositions.push(
+                s1x, ySidewalk, s1z, s2x, ySidewalk, s2z, s3x, ySidewalk, s3z,
+                s1x, ySidewalk, s1z, s3x, ySidewalk, s3z, s4x, ySidewalk, s4z
+              );
+              // U repetida cada ~2,4 m de longitud; V de 0 a vWidth (1 unidad ≈ ancho de textura)
+              const suLen = (accLen + len) / 2.4;
+              const su0 = accLen / 2.4;
+              swUvs.push(su0, 0, su0, 1, suLen, 1, su0, 0, suLen, 1, suLen, 0);
+            }
+            accLen += len;
           }
 
           if (positions.length > 0) {
@@ -4380,12 +4551,20 @@ out tags geom;`;
             rg.computeVertexNormals();
             targetGeos.push(normalizeForMerge(rg, null));
           }
+          if (swPositions.length > 0) {
+            const sg = new THREE.BufferGeometry();
+            sg.setAttribute('position', new THREE.Float32BufferAttribute(swPositions, 3));
+            sg.setAttribute('uv', new THREE.Float32BufferAttribute(swUvs, 2));
+            sg.computeVertexNormals();
+            sidewalkGeos.push(normalizeForMerge(sg, null));
+          }
         }
 
         return {
           asphaltGeo: asphaltGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(asphaltGeos, false) : null,
           oldGeo: oldGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(oldGeos, false) : null,
           dirtGeo: dirtGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(dirtGeos, false) : null,
+          sidewalkGeo: sidewalkGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(sidewalkGeos, false) : null,
           stats: roadStats
         };
       }
@@ -4694,7 +4873,7 @@ out tags geom;`;
       }
 
       // Plaza Mayor (pavimento, fuente esculpida LatheGeometry, bancos, maceteros y farolas octogonales)
-      function createPlazaMayorEnsemble(cx, cz) {
+      function createPlazaMayorEnsemble(cx, cz, yBase = 0) {
         const plazaGroup = new THREE.Group();
         plazaGroup.name = 'Plaza Mayor';
         const track = (mesh) => mesh;
@@ -4703,7 +4882,7 @@ out tags geom;`;
           new THREE.BoxGeometry(34, 0.08, 24),
           materials.plazaPavingOrtho
         );
-        paving.position.set(cx, 0.04, cz);
+        paving.position.set(cx, yBase + 0.04, cz);
         paving.receiveShadow = true;
         plazaGroup.add(paving);
         sceneRefs.plazaPaving = paving;
@@ -4913,6 +5092,82 @@ out tags geom;`;
           geos.push(normalizeForMerge(sg, null));
         }
         return geos.length > 0 ? BufferGeometryUtils.mergeGeometries(geos, false) : null;
+      }
+
+      // Zonas verdes / parques / jardines vectoriales de OSM:
+      // relleno de césped (y=0.03) con UV en metros (textura repetible) + sutil bordillo perimetral claro.
+      function buildGreenAreasGeometry(greenAreas) {
+        const fillGeos = [];
+        const borderGeos = [];
+        const yFill = 0.03;
+        const yBorder = 0.022;
+        const TEX_REPEAT_M = 14; // 1 repetición de césped cada 14 m
+        for (const ga of (greenAreas || [])) {
+          if (!ga.pts || ga.pts.length < 3) continue;
+          // Solo superficies de césped / parque / jardín / pradera (no bosques densos, que ya tienen árboles)
+          if (ga.kind === 'forest') continue;
+          const pts = ga.pts;
+          // --- Relleno de césped ---
+          const shape = new THREE.Shape();
+          pts.forEach(([x, z], idx) => {
+            if (idx === 0) shape.moveTo(x, -z);
+            else shape.lineTo(x, -z);
+          });
+          shape.closePath();
+          const sg = new THREE.ShapeGeometry(shape);
+          sg.rotateX(-Math.PI / 2);
+          sg.translate(0, yFill, 0);
+          const posA = sg.getAttribute('position');
+          // Asegurar normales hacia arriba (+Y) aunque el contorno OSM venga en sentido horario
+          const nrm = sg.getAttribute('normal') || sg.computeVertexNormals();
+          let flipWinding = false;
+          for (let k = 0; k < nrm.count; k++) {
+            if (nrm.getY(k) < 0) { flipWinding = true; break; }
+          }
+          if (flipWinding) {
+            const idx = sg.getIndex();
+            const arr = idx ? idx.array : null;
+            if (arr) {
+              for (let k = 0; k < arr.length; k += 3) { const t = arr[k + 1]; arr[k + 1] = arr[k + 2]; arr[k + 2] = t; }
+              idx.needsUpdate = true;
+              sg.computeVertexNormals();
+            }
+          }
+          const uvA = new Float32Array(posA.count * 2);
+          for (let k = 0; k < posA.count; k++) {
+            uvA[k * 2] = posA.getX(k) / TEX_REPEAT_M;
+            uvA[k * 2 + 1] = posA.getZ(k) / TEX_REPEAT_M;
+          }
+          sg.setAttribute('uv', new THREE.BufferAttribute(uvA, 2));
+          fillGeos.push(normalizeForMerge(sg, null));
+
+          // --- Bordillo perimetral claro (cinta de 0.28 m a ambos lados del contorno) ---
+          const n = pts.length;
+          const hwEdge = 0.28;
+          const bPos = [];
+          for (let i = 0; i < n; i++) {
+            const [ax, az] = pts[i];
+            const [bx, bz] = pts[(i + 1) % n];
+            const dx = bx - ax, dz = bz - az;
+            const len = Math.hypot(dx, dz);
+            if (len < 0.05) continue;
+            const nx = (-dz / len) * hwEdge, nz = (dx / len) * hwEdge;
+            bPos.push(
+              ax + nx, yBorder, az + nz, ax - nx, yBorder, az - nz, bx - nx, yBorder, bz - nz,
+              ax + nx, yBorder, az + nz, bx - nx, yBorder, bz - nz, bx + nx, yBorder, bz + nz
+            );
+          }
+          if (bPos.length > 0) {
+            const bg = new THREE.BufferGeometry();
+            bg.setAttribute('position', new THREE.Float32BufferAttribute(bPos, 3));
+            bg.computeVertexNormals();
+            borderGeos.push(normalizeForMerge(bg, null));
+          }
+        }
+        return {
+          fillGeo: fillGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(fillGeos, false) : null,
+          borderGeo: borderGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(borderGeos, false) : null
+        };
       }
 
       // Trazado ferroviario (balasto + traviesas + carriles) si entra en el área
@@ -5223,6 +5478,8 @@ out tags geom;`;
         sceneRefs.roofsMesh = null;
         sceneRefs.flatRoofsMesh = null;
         sceneRefs.roadsMesh = null;
+        sceneRefs.sidewalkMesh = null;
+        sceneRefs.greenBorderMesh = null;
         sceneRefs.riverMesh = null;
         sceneRefs.waterMesh = null;
         sceneRefs.greenMesh = null;
@@ -5880,10 +6137,18 @@ out tags geom;`;
           flatGeos.forEach(g => g.dispose());
         }
 
-        // Red viaria con 3 materiales según tipo de pavimento y distancia al centro
+        // Red viaria con 3 materiales según tipo de pavimento y distancia al centro.
+        // Primero las aceras (y=0.035), encima el asfalto (y=0.055) y los demás pavimentos (polygonOffset).
         const roadGeos = buildRoadRibbonGeometry(data.roads, plazaPos);
         sceneRefs.roadStats = roadGeos.stats;
+        if (roadGeos.sidewalkGeo) {
+          const sidewalkMesh = new THREE.Mesh(roadGeos.sidewalkGeo, materials.sidewalk);
+          sidewalkMesh.receiveShadow = true;
+          cityGroup.add(sidewalkMesh);
+          sceneRefs.sidewalkMesh = sidewalkMesh;
+        }
         if (roadGeos.asphaltGeo) {
+          // Asfalto gris oscuro céntrico (y=0.055) sobre la acera (y=0.035)
           const mesh = new THREE.Mesh(roadGeos.asphaltGeo, materials.roadPavementAsphalt);
           mesh.receiveShadow = true;
           cityGroup.add(mesh);
@@ -5899,8 +6164,9 @@ out tags geom;`;
           cityGroup.add(mesh);
         }
 
-        // Plaza Mayor y hitos arquitectónicos destacados
-        cityGroup.add(createPlazaMayorEnsemble(plazaPos.x, plazaPos.z));
+        // Plaza Mayor y hitos arquitectónicos destacados (el pavimento queda sobre el césped si hubiera zona verde)
+        const plazaGreen = (data.greenAreas || []).some(ga => ga.pts && ga.pts.length >= 3 && pointInPolygon(plazaPos.x, plazaPos.z, ga.pts));
+        cityGroup.add(createPlazaMayorEnsemble(plazaPos.x, plazaPos.z, plazaGreen ? 0.03 : 0));
 
         // Orientación real medida del Catastro: nave E-O (~-6.7° -> rotY = +0.115 rad), torre al oeste
         let churchRotY = 0.115;
@@ -5956,9 +6222,15 @@ out tags geom;`;
           cityGroup.add(waterMesh);
           sceneRefs.waterMesh = waterMesh;
         }
-        const greenGeo = buildPolygonsFlatGeometry(data.greenAreas || [], 0.05);
-        if (greenGeo) {
-          const greenMesh = new THREE.Mesh(greenGeo, materials.greenAreaOrtho);
+        // Zonas verdes / parques / jardines vectoriales: césped procedural (y=0.03) + bordillo perimetral claro
+        const greenGeos = buildGreenAreasGeometry(data.greenAreas || []);
+        if (greenGeos.borderGeo) {
+          const greenBorderMesh = new THREE.Mesh(greenGeos.borderGeo, materials.greenBorder);
+          cityGroup.add(greenBorderMesh);
+          sceneRefs.greenBorderMesh = greenBorderMesh;
+        }
+        if (greenGeos.fillGeo) {
+          const greenMesh = new THREE.Mesh(greenGeos.fillGeo, materials.greenAreaOrtho);
           cityGroup.add(greenMesh);
           sceneRefs.greenMesh = greenMesh;
         }
@@ -6061,6 +6333,7 @@ out tags geom;`;
         labelsEnabled: true,
         poisVisible: true,
         selectedPoiId: null,
+        osmData: null,
         poiTransition: null,   // { pos: Vector3, target: Vector3 }
         dockCollapsed: false,
         walkYaw: -0.35,
@@ -7844,6 +8117,72 @@ out tags geom;`;
       /* ══════════════════════════════════════════════════════════════════
        *  11. ARRANQUE DE LA MAQUETA Y CARGA DE ORTOFOTO PNOA WMS 1.3.0
        * ══════════════════════════════════════════════════════════════════ */
+      // Tejado de Calle Medina 48 (Be): aplica la teja árabe procedural a las mallas superiores del tejado
+      // (normal apuntando hacia arriba tras normalizar el modelo, o material con nombre de cubierta).
+      function applyMedinaRoofMaterial(model) {
+        model.updateMatrixWorld(true);
+        const roofNameRe = /tej|roof|tile|cubierta|teja|azotea/i;
+        const applied = [];
+        const modelBox = new THREE.Box3().setFromObject(model);
+        const modelH = Math.max(0.001, modelBox.max.y - modelBox.min.y);
+        const maxY = modelBox.max.y;
+        // El GLB de Calle Medina 48 no trae normales: se calculan normales planas por triángulo
+        // (en espacio mundo, tras aplicar rotación/escala del modelo) para detectar las caras de tejado
+        // horizontales (|normal.y| > 0.5) en la parte superior o las mallas de cubierta.
+        const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+        const ab = new THREE.Vector3(), ac = new THREE.Vector3(), fn = new THREE.Vector3();
+        model.traverse((child) => {
+          if (!child.isMesh || !child.geometry) return;
+          const geo = child.geometry;
+          const pos = geo.getAttribute('position');
+          if (!pos) return;
+          const idx = geo.getIndex();
+          const triCount = idx ? idx.count / 3 : pos.count / 3;
+          let upTris = 0;
+          let tris = 0;
+          for (let t = 0; t < triCount; t++) {
+            const i0 = idx ? idx.getX(t * 3) : t * 3;
+            const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+            const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+            a.fromBufferAttribute(pos, i0).applyMatrix4(child.matrixWorld);
+            b.fromBufferAttribute(pos, i1).applyMatrix4(child.matrixWorld);
+            c.fromBufferAttribute(pos, i2).applyMatrix4(child.matrixWorld);
+            ab.subVectors(b, a); ac.subVectors(c, a);
+            fn.crossVectors(ab, ac);
+            const len = fn.length();
+            if (len < 1e-8) continue;
+            tris++;
+            // La orientación del winding del GLB puede variar: cuenta como cara de tejado
+            // cualquier triángulo cuya superficie sea horizontal (|normal.y| > 0.5)
+            if (Math.abs(fn.y) / len > 0.5) upTris++;
+          }
+          const upRatio = tris > 0 ? upTris / tris : 0;
+          child.geometry.computeBoundingBox();
+          const bb = child.geometry.boundingBox;
+          const mid = new THREE.Vector3((bb.min.x + bb.max.x) * 0.5, bb.max.y, (bb.min.z + bb.max.z) * 0.5).applyMatrix4(child.matrixWorld);
+          const isTop = (mid.y - modelBox.min.y) > modelH * 0.62;
+          const materialsList = Array.isArray(child.material) ? child.material : [child.material];
+          const materialHasRoofName = materialsList.some(m => m && roofNameRe.test(m.name || ''));
+          // Tejado: caras que miran hacia arriba en la parte superior, material de cubierta o malla casi toda superior
+          const isRoof = (upRatio > 0.5 && isTop) || materialHasRoofName || upRatio > 0.7;
+          if (isRoof) {
+            // UV de teja (1 repetición cada 2,2 m) para que las tejas tengan escala real desde el aire
+            if (!geo.userData.medinaRoofUV) {
+              const uv = new Float32Array(pos.count * 2);
+              for (let k = 0; k < pos.count; k++) {
+                uv[k * 2] = pos.getX(k) / 2.2;
+                uv[k * 2 + 1] = pos.getZ(k) / 2.2;
+              }
+              geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+              geo.userData.medinaRoofUV = true;
+            }
+            child.material = medinaRoofMaterial;
+            applied.push(child.name || (geo.name || 'mesh'));
+          }
+        });
+        sceneRefs.medinaRoof = { applied: applied.length, meshes: applied.slice(0, 12) };
+      }
+
       function loadPnoaOrthoTexture(bounds, roads) {
         // Textura topográfica de respaldo: se recorta por tesela para que el suelo nunca salga negro
         const fallbackBaseTex = createFallbackTerrainTexture(maxAniso, roads);
@@ -7915,6 +8254,7 @@ out tags geom;`;
         }
 
         const { data, source } = await loadOsmData(bounds);
+        state.osmData = data;
 
         setProgress(70, 'Extruyendo volúmenes reales del Catastro y calles…');
         await new Promise(r => setTimeout(r, 16));
@@ -7980,6 +8320,7 @@ out tags geom;`;
                       child.receiveShadow = true;
                     }
                   });
+                  applyMedinaRoofMaterial(model);
                   scene.add(model);
                   requestRender();
                 } catch (err) {
@@ -8007,6 +8348,10 @@ out tags geom;`;
         poiCount: PUNTOS_INTERES.length,
         visiblePoiCount: sceneRefs.visiblePoiCount || 0,
         medina48: sceneRefs.medina48 || null,
+        medinaRoof: sceneRefs.medinaRoof || null,
+        greenAreas: (state.osmData?.greenAreas || []).filter(ga => ga.kind !== 'forest').map(ga => ({ kind: ga.kind, name: ga.name, area: ga.area })),
+        greenVector: !!(sceneRefs.greenMesh),
+        greenBorder: !!(sceneRefs.greenBorderMesh),
         selectedPoi: state.selectedPoiId,
         pos: [+camera.position.x.toFixed(3), +camera.position.y.toFixed(3), +camera.position.z.toFixed(3)],
         target: [+controls.target.x.toFixed(3), +controls.target.y.toFixed(3), +controls.target.z.toFixed(3)],
