@@ -1160,6 +1160,8 @@
       /* Pestañas superiores tipo segmentado */
       .info-tabs {
         display: flex;
+        /* Ancho completo del modal menos los márgenes laterales (18px por lado) */
+        width: calc(100% - 36px);
         gap: 4px;
         margin: 0 18px;
         padding: 4px;
@@ -1170,20 +1172,27 @@
 
       .info-tab {
         appearance: none;
-        flex: 1 1 0;
-        padding: 9px 8px;
+        flex: 1;
+        min-width: 0;
+        padding: 8px 4px;
         border: none;
         border-radius: 10px;
         background: transparent;
         color: var(--ink-muted);
         font-family: var(--font-body);
-        font-size: 13px;
+        font-size: clamp(11px, 3.1vw, 13px);
         font-weight: 600;
         line-height: 1.2;
         white-space: nowrap;
+        text-align: center;
         cursor: pointer;
         touch-action: manipulation;
         transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      /* Etiqueta corta de las pestañas en pantallas estrechas (siempre completa, sin recortes) */
+      .tab-label-compact {
+        display: none;
       }
 
       .info-tab:hover {
@@ -1505,13 +1514,21 @@
           font-size: 19px;
         }
         .info-tabs {
+          width: calc(100% - 24px);
           margin: 0 12px;
-          gap: 3px;
+          gap: 4px;
           padding: 3px;
         }
         .info-tab {
-          padding: 9px 4px;
-          font-size: 12.5px;
+          padding: 8px 4px;
+          font-size: clamp(11px, 3.1vw, 13px);
+        }
+        /* En móvil la tercera pestaña usa «Créditos» para que las tres respiren */
+        #info-tab-data .tab-label-wide {
+          display: none;
+        }
+        #info-tab-data .tab-label-compact {
+          display: inline;
         }
         .info-panels {
           padding: 13px 14px 16px;
@@ -1542,6 +1559,16 @@
         }
         .stat-card:first-child {
           grid-column: 1 / -1;
+        }
+      }
+
+      /* Móviles muy estrechos (≤379 px): «Moverse» para que quepa completo sin recortes */
+      @media (max-width: 379px) {
+        #info-tab-move .tab-label-wide {
+          display: none;
+        }
+        #info-tab-move .tab-label-compact {
+          display: inline;
         }
       }
 
@@ -2163,8 +2190,8 @@
 
         <div class="info-tabs" role="tablist" aria-label="Secciones de la guía">
           <button id="info-tab-discover" class="info-tab active" type="button" role="tab" aria-selected="true" aria-controls="info-panel-discover" data-info-tab="discover">✨ Descubre</button>
-          <button id="info-tab-move" class="info-tab" type="button" role="tab" aria-selected="false" aria-controls="info-panel-move" data-info-tab="move">🧭 Cómo moverse</button>
-          <button id="info-tab-data" class="info-tab" type="button" role="tab" aria-selected="false" aria-controls="info-panel-data" data-info-tab="data">📜 Datos y Créditos</button>
+          <button id="info-tab-move" class="info-tab" type="button" role="tab" aria-selected="false" aria-controls="info-panel-move" data-info-tab="move" aria-label="Cómo moverse">🧭 <span class="tab-label-wide">Cómo moverse</span><span class="tab-label-compact">Moverse</span></button>
+          <button id="info-tab-data" class="info-tab" type="button" role="tab" aria-selected="false" aria-controls="info-panel-data" data-info-tab="data" aria-label="Datos y Créditos" title="Datos y Créditos">📜 <span class="tab-label-wide">Datos y Créditos</span><span class="tab-label-compact">Créditos</span></button>
         </div>
 
         <div class="info-panels">
