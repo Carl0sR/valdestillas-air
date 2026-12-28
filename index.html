@@ -1236,45 +1236,49 @@
         }
         .dock-wrapper {
           width: auto;
-          max-width: calc(100vw - 12px);
+          max-width: calc(100vw - 8px);
           bottom: max(10px, env(safe-area-inset-bottom));
         }
         .dock-panel {
-          padding: 5px 6px;
-          gap: 4px;
+          padding: 4px 5px;
+          gap: 3px;
           justify-content: center;
         }
         .dock-divider {
           display: none;
         }
         .seg-btn {
-          padding: 5px 5.5px;
-          font-size: 10.5px;
+          padding: 5px 4.5px;
+          font-size: 10px;
         }
         .tour-btn {
-          padding: 5px 6px;
-          font-size: 10.5px;
+          padding: 5px 5.5px;
+          font-size: 10px;
           gap: 3px;
         }
         .tour-btn svg {
-          width: 11px;
-          height: 11px;
+          width: 10px;
+          height: 10px;
         }
         .dock-actions {
-          gap: 3px;
+          gap: 2.5px;
         }
         .dock-pin-btn,
         .dock-info-btn {
-          width: 26px;
-          height: 26px;
-          font-size: 12px;
+          width: 24px;
+          height: 24px;
+          font-size: 11.5px;
+        }
+        .dock-pin-btn svg {
+          width: 13px;
+          height: 13px;
         }
         .solar-icon {
-          width: 14px;
-          height: 14px;
+          width: 13px;
+          height: 13px;
         }
         input[type="range"].solar-slider {
-          width: 32px;
+          width: 26px;
         }
         .time-label {
           display: none;
@@ -1434,7 +1438,7 @@
 
         <div class="dock-divider" aria-hidden="true"></div>
 
-        <!-- 4. Pines POI e Información -->
+        <!-- 4. Pines POI, Audio ambiental e Información -->
         <div class="dock-actions">
           <button
             id="btn-toggle-pois"
@@ -1447,6 +1451,20 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/>
               <circle cx="12" cy="11" r="2.2"/>
+            </svg>
+          </button>
+          <button
+            id="btn-audio"
+            class="dock-pin-btn"
+            type="button"
+            aria-pressed="false"
+            aria-label="Activar o silenciar paisaje sonoro (silenciado)"
+            title="Paisaje sonoro ambiental (silenciado)"
+          >
+            <svg id="audio-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" y1="9" x2="16" y2="15"/>
+              <line x1="16" y1="9" x2="22" y2="15"/>
             </svg>
           </button>
           <button
@@ -1802,6 +1820,8 @@
         solarSlider: document.getElementById('solar-slider'),
         timeReadout: document.getElementById('time-readout'),
         btnTogglePois: document.getElementById('btn-toggle-pois'),
+        btnAudio: document.getElementById('btn-audio'),
+        audioBtnIcon: document.getElementById('audio-btn-icon'),
         btnInfo: document.getElementById('btn-info'),
         tourCard: document.getElementById('tour-card'),
         tourStep: document.getElementById('tour-step'),
@@ -3007,6 +3027,9 @@ out tags geom;`;
         colliders: [],
         labels: [],
         lanternLights: [],
+        riverPolylines: [],
+        greenZones: [],
+        churchAudioPos: { x: 11.4, z: 185.0 },
         landmarksPos: {
           overview: { pos: new THREE.Vector3(320, 270, 650), target: new THREE.Vector3(28, 6, 48) },
           plaza: { pos: new THREE.Vector3(82, 36, 274), target: new THREE.Vector3(16, 5, 212) },
@@ -4744,6 +4767,29 @@ out tags geom;`;
         // Arbolado dual de Tierra de Pinares + bosque de ribera del Adaja
         cityGroup.add(createCastilianTrees(sceneRefs.colliders, plazaPos, data));
 
+        // Referencias espaciales para el Paisaje Sonoro procedural (río, pinares e iglesia)
+        sceneRefs.churchAudioPos = { x: churchPos.x, z: churchPos.z };
+        sceneRefs.riverPolylines = (data.rivers || [])
+          .map(r => r.pts)
+          .filter(pts => Array.isArray(pts) && pts.length >= 2);
+        const pinarCenter = geoToSceneLocal(41.481200, -4.763400);
+        const zones = [{ x: pinarCenter.x, z: pinarCenter.z, radius: 270 }];
+        for (const poly of (data.greenAreas || [])) {
+          const pts = poly.pts || poly;
+          if (!Array.isArray(pts) || pts.length < 3) continue;
+          let sx = 0, sz = 0;
+          for (const p of pts) { sx += p[0]; sz += p[1]; }
+          const cx = sx / pts.length;
+          const cz = sz / pts.length;
+          let maxR = 25;
+          for (const p of pts) {
+            const d = Math.hypot(p[0] - cx, p[1] - cz);
+            if (d > maxR) maxR = d;
+          }
+          zones.push({ x: cx, z: cz, radius: Math.min(340, maxR + 28) });
+        }
+        sceneRefs.greenZones = zones;
+
         // Construir catálogo interactivo combinado PUNTOS_INTERES (curado + OSM)
         buildPuntosInteres(data);
 
@@ -4805,7 +4851,453 @@ out tags geom;`;
       const SOLAR_MOON_SVG = '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a7.5 7.5 0 1 0 11 11z"/>';
       let lastSolarIsDay = true;
 
+      const AUDIO_MUTED_SVG = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/>';
+      const AUDIO_ACTIVE_SVG = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  8B. PAISAJE SONORO PROCEDURAL (WEB AUDIO API — 0 ARCHIVOS)
+       * ══════════════════════════════════════════════════════════════════ */
+      const PaisajeSonoro = (() => {
+        let ctx = null;
+        let enabled = false;
+        let initialized = false;
+        let masterGain = null;
+        let riverGain = null;
+        let pineGain = null;
+        let dayGain = null;
+        let nightGain = null;
+        let birdTimer = null;
+        let cricketTimer = null;
+        let spatialTimer = null;
+        let lastBellTimestamp = 0;
+        let lastSliderBellTimestamp = 0;
+        let lastLevels = { river: 0, pine: 0, day: 0, night: 0, churchDist: 0, riverDist: 999 };
+
+        function distPointToSegmentXZ(px, pz, ax, az, bx, bz) {
+          const abx = bx - ax;
+          const abz = bz - az;
+          const lenSq = abx * abx + abz * abz;
+          if (lenSq < 1e-6) return Math.hypot(px - ax, pz - az);
+          const t = Math.max(0, Math.min(1, ((px - ax) * abx + (pz - az) * abz) / lenSq));
+          return Math.hypot(px - (ax + abx * t), pz - (az + abz * t));
+        }
+
+        function distanceToRiverXZ(x, z) {
+          const lines = sceneRefs.riverPolylines;
+          if (!lines || lines.length === 0) return 999;
+          let minD = 9999;
+          for (let i = 0; i < lines.length; i++) {
+            const pts = lines[i];
+            for (let j = 0; j < pts.length - 1; j++) {
+              const d = distPointToSegmentXZ(x, z, pts[j][0], pts[j][1], pts[j + 1][0], pts[j + 1][1]);
+              if (d < minD) minD = d;
+            }
+          }
+          return minD;
+        }
+
+        function computePineFactor(x, y, z) {
+          let zoneBoost = 0;
+          const zones = sceneRefs.greenZones || [];
+          for (let i = 0; i < zones.length; i++) {
+            const g = zones[i];
+            const d = Math.hypot(x - g.x, z - g.z);
+            if (d < g.radius) {
+              zoneBoost = Math.max(zoneBoost, 1 - (d / g.radius) * 0.65);
+            } else if (d < g.radius + 140) {
+              zoneBoost = Math.max(zoneBoost, 0.35 * (1 - (d - g.radius) / 140));
+            }
+          }
+          const plaza = sceneRefs.plazaCenter || { x: 0, z: 0 };
+          const distCenter = Math.hypot(x - plaza.x, z - plaza.z);
+          const outerBoost = THREE.MathUtils.clamp((distCenter - 260) / 360, 0, 1) * 0.72;
+          const altBoost = y > 30 ? THREE.MathUtils.clamp((y - 30) / 150, 0, 1) * 0.85 : 0;
+          return THREE.MathUtils.clamp(Math.max(zoneBoost * 0.9, outerBoost) + altBoost * 0.55, 0.08, 1.0);
+        }
+
+        function createPinkNoiseBuffer(audioCtx, seconds = 5) {
+          const length = Math.floor(audioCtx.sampleRate * seconds);
+          const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + white * 0.0555179;
+            b1 = 0.99332 * b1 + white * 0.0750759;
+            b2 = 0.96900 * b2 + white * 0.1538520;
+            b3 = 0.86650 * b3 + white * 0.3104856;
+            b4 = 0.55000 * b4 + white * 0.5329522;
+            b5 = -0.7616 * b5 - white * 0.0168980;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+            b6 = white * 0.115926;
+          }
+          // Fundido suave de borde para bucle sin clics
+          const fade = Math.min(2048, Math.floor(length * 0.05));
+          for (let i = 0; i < fade; i++) {
+            const w = i / fade;
+            data[i] *= w;
+            data[length - 1 - i] *= w;
+          }
+          return buffer;
+        }
+
+        function createWaterNoiseBuffer(audioCtx, seconds = 5) {
+          const length = Math.floor(audioCtx.sampleRate * seconds);
+          const buffer = audioCtx.createBuffer(1, length, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          let lastOut = 0;
+          let pink = 0;
+          for (let i = 0; i < length; i++) {
+            const white = Math.random() * 2 - 1;
+            lastOut = (lastOut + 0.025 * white) / 1.025;
+            pink = pink * 0.96 + white * 0.04;
+            data[i] = (lastOut * 1.9 + pink * 0.95) * 0.36;
+          }
+          const fade = Math.min(2048, Math.floor(length * 0.05));
+          for (let i = 0; i < fade; i++) {
+            const w = i / fade;
+            data[i] *= w;
+            data[length - 1 - i] *= w;
+          }
+          return buffer;
+        }
+
+        function initGraph() {
+          if (initialized) return;
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) return;
+          ctx = new AudioCtor();
+
+          masterGain = ctx.createGain();
+          masterGain.gain.setValueAtTime(0, ctx.currentTime);
+          masterGain.connect(ctx.destination);
+
+          // 1. Murmullo del Río Adaja (ruido marrón/rosa + filtro lowpass modulado por LFO)
+          const waterSrc = ctx.createBufferSource();
+          waterSrc.buffer = createWaterNoiseBuffer(ctx, 5);
+          waterSrc.loop = true;
+
+          const riverFilter = ctx.createBiquadFilter();
+          riverFilter.type = 'lowpass';
+          riverFilter.frequency.setValueAtTime(340, ctx.currentTime);
+          riverFilter.Q.setValueAtTime(0.75, ctx.currentTime);
+
+          const riverLfo = ctx.createOscillator();
+          riverLfo.type = 'sine';
+          riverLfo.frequency.setValueAtTime(0.14, ctx.currentTime);
+          const riverLfoDepth = ctx.createGain();
+          riverLfoDepth.gain.setValueAtTime(135, ctx.currentTime);
+          riverLfo.connect(riverLfoDepth);
+          riverLfoDepth.connect(riverFilter.frequency);
+
+          riverGain = ctx.createGain();
+          riverGain.gain.setValueAtTime(0, ctx.currentTime);
+
+          waterSrc.connect(riverFilter);
+          riverFilter.connect(riverGain);
+          riverGain.connect(masterGain);
+
+          waterSrc.start();
+          riverLfo.start();
+
+          // 2. Brisa en los Pinares (ruido rosa + filtro bandpass 300-700 Hz modulado lentamente)
+          const pineSrc = ctx.createBufferSource();
+          pineSrc.buffer = createPinkNoiseBuffer(ctx, 5);
+          pineSrc.loop = true;
+
+          const pineFilter = ctx.createBiquadFilter();
+          pineFilter.type = 'bandpass';
+          pineFilter.frequency.setValueAtTime(500, ctx.currentTime);
+          pineFilter.Q.setValueAtTime(1.15, ctx.currentTime);
+
+          const pineLfo = ctx.createOscillator();
+          pineLfo.type = 'sine';
+          pineLfo.frequency.setValueAtTime(0.085, ctx.currentTime);
+          const pineLfoDepth = ctx.createGain();
+          pineLfoDepth.gain.setValueAtTime(200, ctx.currentTime);
+          pineLfo.connect(pineLfoDepth);
+          pineLfoDepth.connect(pineFilter.frequency);
+
+          pineGain = ctx.createGain();
+          pineGain.gain.setValueAtTime(0, ctx.currentTime);
+
+          pineSrc.connect(pineFilter);
+          pineFilter.connect(pineGain);
+          pineGain.connect(masterGain);
+
+          pineSrc.start();
+          pineLfo.start();
+
+          // 3. Buses de ambiente diurno (pájaros) y nocturno (grillos)
+          dayGain = ctx.createGain();
+          dayGain.gain.setValueAtTime(0, ctx.currentTime);
+          dayGain.connect(masterGain);
+
+          nightGain = ctx.createGain();
+          nightGain.gain.setValueAtTime(0, ctx.currentTime);
+          nightGain.connect(masterGain);
+
+          lastBellTimestamp = performance.now();
+          initialized = true;
+        }
+
+        function spawnBirdChirp() {
+          if (!enabled || !ctx || !dayGain || lastLevels.day < 0.08) return;
+          const now = ctx.currentTime + 0.02;
+          const notes = 1 + Math.floor(Math.random() * 3);
+          const baseFreq = 2500 + Math.random() * 1900;
+
+          for (let n = 0; n < notes; n++) {
+            const t0 = now + n * (0.11 + Math.random() * 0.07);
+            const dur = 0.075 + Math.random() * 0.065;
+            const osc = ctx.createOscillator();
+            const fmOsc = ctx.createOscillator();
+            const fmGain = ctx.createGain();
+            const env = ctx.createGain();
+
+            osc.type = 'sine';
+            const fStart = baseFreq * (0.92 + Math.random() * 0.16);
+            const fEnd = fStart * (Math.random() > 0.4 ? 1.24 : 0.82);
+            osc.frequency.setValueAtTime(fStart, t0);
+            osc.frequency.exponentialRampToValueAtTime(fEnd, t0 + dur);
+
+            fmOsc.type = 'sine';
+            fmOsc.frequency.setValueAtTime(28 + Math.random() * 22, t0);
+            fmGain.gain.setValueAtTime(110, t0);
+            fmOsc.connect(fmGain);
+            fmGain.connect(osc.frequency);
+
+            env.gain.setValueAtTime(0.0001, t0);
+            env.gain.linearRampToValueAtTime(0.042, t0 + dur * 0.28);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+            osc.connect(env);
+            env.connect(dayGain);
+
+            osc.start(t0);
+            fmOsc.start(t0);
+            osc.stop(t0 + dur + 0.03);
+            fmOsc.stop(t0 + dur + 0.03);
+          }
+        }
+
+        function spawnCricketPulse() {
+          if (!enabled || !ctx || !nightGain || lastLevels.night < 0.08) return;
+          const now = ctx.currentTime + 0.02;
+          const pulses = 3 + Math.floor(Math.random() * 2);
+          const carrierFreq = 4150 + Math.random() * 260;
+
+          for (let p = 0; p < pulses; p++) {
+            const t0 = now + p * 0.048;
+            const dur = 0.032;
+            const oscA = ctx.createOscillator();
+            const oscB = ctx.createOscillator();
+            const env = ctx.createGain();
+
+            oscA.type = 'sine';
+            oscB.type = 'sine';
+            oscA.frequency.setValueAtTime(carrierFreq, t0);
+            oscB.frequency.setValueAtTime(carrierFreq * 1.004, t0);
+
+            env.gain.setValueAtTime(0.0001, t0);
+            env.gain.linearRampToValueAtTime(0.024, t0 + 0.008);
+            env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+
+            oscA.connect(env);
+            oscB.connect(env);
+            env.connect(nightGain);
+
+            oscA.start(t0);
+            oscB.start(t0);
+            oscA.stop(t0 + dur + 0.02);
+            oscB.stop(t0 + dur + 0.02);
+          }
+        }
+
+        function scheduleNatureTimers() {
+          if (birdTimer) clearTimeout(birdTimer);
+          if (cricketTimer) clearTimeout(cricketTimer);
+          if (spatialTimer) clearInterval(spatialTimer);
+
+          const loopBirds = () => {
+            if (!enabled) return;
+            spawnBirdChirp();
+            birdTimer = setTimeout(loopBirds, 2400 + Math.random() * 3800);
+          };
+          const loopCrickets = () => {
+            if (!enabled) return;
+            spawnCricketPulse();
+            cricketTimer = setTimeout(loopCrickets, 950 + Math.random() * 1250);
+          };
+
+          birdTimer = setTimeout(loopBirds, 900);
+          cricketTimer = setTimeout(loopCrickets, 700);
+          spatialTimer = setInterval(() => {
+            if (!enabled) return;
+            update(camera.position, state.hour);
+            if (performance.now() - lastBellTimestamp >= 60000) {
+              lastBellTimestamp = performance.now();
+              if (lastLevels.churchDist < 460) {
+                ringBell();
+              }
+            }
+          }, 250);
+        }
+
+        function ringBell() {
+          if (!enabled || !ctx || !masterGain) return;
+          const church = sceneRefs.churchAudioPos || { x: 11.4, z: 185.0 };
+          const dist = Math.hypot(camera.position.x - church.x, camera.position.y - 16, camera.position.z - church.z);
+          const distGain = THREE.MathUtils.clamp(1 / (1 + dist / 145), 0.05, 0.85);
+          if (distGain <= 0.055) return;
+
+          const now = ctx.currentTime + 0.02;
+          const bellBus = ctx.createGain();
+          const airFilter = ctx.createBiquadFilter();
+          airFilter.type = 'lowpass';
+          airFilter.frequency.setValueAtTime(THREE.MathUtils.lerp(2800, 950, THREE.MathUtils.clamp(dist / 650, 0, 1)), now);
+          bellBus.gain.setValueAtTime(0.16 * distGain, now);
+          bellBus.connect(airFilter);
+          airFilter.connect(masterGain);
+
+          // Síntesis aditiva cálida (armónicos reales de campana de bronce)
+          const f0 = 329.63; // Mi4 cálido
+          const partials = [
+            { ratio: 0.5, amp: 0.36, decay: 3.7 },
+            { ratio: 1.0, amp: 0.82, decay: 3.5 },
+            { ratio: 1.2, amp: 0.44, decay: 3.1 },
+            { ratio: 2.0, amp: 0.32, decay: 2.4 },
+            { ratio: 2.4, amp: 0.22, decay: 1.9 },
+            { ratio: 3.0, amp: 0.14, decay: 1.5 }
+          ];
+          for (let i = 0; i < partials.length; i++) {
+            const p = partials[i];
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(f0 * p.ratio, now);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(p.amp, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+            osc.connect(g);
+            g.connect(bellBus);
+            osc.start(now);
+            osc.stop(now + p.decay + 0.08);
+          }
+        }
+
+        function update(camPos, hour) {
+          const distRiver = distanceToRiverXZ(camPos.x, camPos.z);
+          const church = sceneRefs.churchAudioPos || { x: 11.4, z: 185.0 };
+          const distChurch = Math.hypot(camPos.x - church.x, camPos.y - 16, camPos.z - church.z);
+
+          // 1. Murmullo del Río Adaja (< 250 m)
+          const altAtten = THREE.MathUtils.clamp(1 - (camPos.y - 60) / 340, 0.25, 1.0);
+          const rawRiver = distRiver < 250 ? Math.pow(1 - distRiver / 250, 1.55) * altAtten : 0;
+          const targetRiver = THREE.MathUtils.clamp(rawRiver * 0.48, 0, 0.52);
+
+          // 2. Brisa en los Pinares (zonas verdes periféricas + altitud > 30 m)
+          const pineFactor = computePineFactor(camPos.x, camPos.y, camPos.z);
+          const targetPine = THREE.MathUtils.clamp(pineFactor * 0.26, 0.015, 0.28);
+
+          // 3. Ambiente Día (08:00-20:00) y Noche (21:00-06:00)
+          const h = ((hour % 24) + 24) % 24;
+          let dayWeight = 0;
+          if (h >= 8 && h <= 20) dayWeight = 1;
+          else if (h > 7 && h < 8) dayWeight = h - 7;
+          else if (h > 20 && h < 21) dayWeight = 21 - h;
+
+          let nightWeight = 0;
+          if (h >= 21 || h <= 6) nightWeight = 1;
+          else if (h > 20 && h < 21) nightWeight = h - 20;
+          else if (h > 6 && h < 7) nightWeight = 7 - h;
+
+          const urbanAltScale = THREE.MathUtils.clamp(1 - (camPos.y - 80) / 360, 0.35, 1.0);
+          const targetDay = dayWeight * urbanAltScale * 0.9;
+          const targetNight = nightWeight * urbanAltScale * 0.9;
+
+          lastLevels = {
+            river: +targetRiver.toFixed(3),
+            pine: +targetPine.toFixed(3),
+            day: +targetDay.toFixed(3),
+            night: +targetNight.toFixed(3),
+            churchDist: Math.round(distChurch),
+            riverDist: Math.round(distRiver)
+          };
+
+          if (!enabled || !ctx || !initialized) return;
+          const now = ctx.currentTime;
+          riverGain.gain.setTargetAtTime(targetRiver, now, 0.3);
+          pineGain.gain.setTargetAtTime(targetPine, now, 0.3);
+          dayGain.gain.setTargetAtTime(targetDay, now, 0.3);
+          nightGain.gain.setTargetAtTime(targetNight, now, 0.3);
+        }
+
+        function onSolarHourChanged(prevHour, nextHour) {
+          if (!enabled || !ctx || !initialized) return;
+          const crossed = Math.floor(prevHour + 1e-4) !== Math.floor(nextHour + 1e-4);
+          if (crossed && performance.now() - lastSliderBellTimestamp > 320) {
+            lastSliderBellTimestamp = performance.now();
+            lastBellTimestamp = lastSliderBellTimestamp;
+            ringBell();
+          }
+          update(camera.position, nextHour);
+        }
+
+        function setEnabled(next) {
+          enabled = Boolean(next);
+          if (dom.btnAudio && dom.audioBtnIcon) {
+            dom.btnAudio.classList.toggle('active', enabled);
+            dom.btnAudio.setAttribute('aria-pressed', String(enabled));
+            dom.btnAudio.setAttribute('aria-label', enabled ? 'Silenciar paisaje sonoro (activo)' : 'Activar paisaje sonoro (silenciado)');
+            dom.btnAudio.title = enabled ? 'Paisaje sonoro activo (pulsa para silenciar)' : 'Paisaje sonoro ambiental (silenciado)';
+            dom.audioBtnIcon.innerHTML = enabled ? AUDIO_ACTIVE_SVG : AUDIO_MUTED_SVG;
+          }
+
+          if (enabled) {
+            initGraph();
+            if (ctx) {
+              if (ctx.state === 'suspended') {
+                ctx.resume().catch(() => {});
+              }
+              update(camera.position, state.hour);
+              masterGain.gain.setTargetAtTime(0.85, ctx.currentTime, 0.3);
+              scheduleNatureTimers();
+            }
+          } else {
+            if (birdTimer) clearTimeout(birdTimer);
+            if (cricketTimer) clearTimeout(cricketTimer);
+            if (spatialTimer) clearInterval(spatialTimer);
+            birdTimer = null;
+            cricketTimer = null;
+            spatialTimer = null;
+            if (ctx && masterGain) {
+              masterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+            }
+          }
+        }
+
+        function toggle() {
+          setEnabled(!enabled);
+        }
+
+        return {
+          toggle,
+          setEnabled,
+          isEnabled: () => enabled,
+          update,
+          onSolarHourChanged,
+          ringBell,
+          getState: () => ({
+            enabled,
+            contextState: ctx ? ctx.state : 'uninitialized',
+            ...lastLevels
+          })
+        };
+      })();
+
       function applySolarTime(hour) {
+        const prevHour = state.hour;
         state.hour = hour;
         dom.timeReadout.textContent = formatClock(hour);
         const s = evaluateSolarState(hour);
@@ -4847,6 +5339,7 @@ out tags geom;`;
           pl.intensity = nightGlow * 36;
         }
 
+        PaisajeSonoro.onSolarHourChanged(prevHour, hour);
         requestRender();
       }
 
@@ -5458,6 +5951,7 @@ out tags geom;`;
           renderer.render(scene, camera);
           updateLabels();
           updatePoiPins();
+          PaisajeSonoro.update(camera.position, state.hour);
 
           const done = () => {
             renderBusy = false;
@@ -5495,6 +5989,7 @@ out tags geom;`;
       dom.btnTourExit.addEventListener('click', () => stopGuidedTour());
 
       dom.btnTogglePois.addEventListener('click', () => setPoisVisible(!state.poisVisible));
+      dom.btnAudio.addEventListener('click', () => PaisajeSonoro.toggle());
       dom.btnPoiClose.addEventListener('click', closePoiCard);
 
       dom.solarSlider.addEventListener('input', (e) => {
@@ -5834,7 +6329,8 @@ out tags geom;`;
         pitch: +state.walkPitch.toFixed(4),
         rotZ: +camera.rotation.z.toFixed(5),
         joy: [+state.joystickX.toFixed(3), +state.joystickY.toFixed(3)],
-        blocked: isInsideBuilding(camera.position.x, camera.position.z)
+        blocked: isInsideBuilding(camera.position.x, camera.position.z),
+        audio: PaisajeSonoro.getState()
       });
 
       boot();
