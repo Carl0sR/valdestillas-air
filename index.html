@@ -222,6 +222,24 @@
         justify-content: space-between;
         gap: 10px;
         pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      /* Modo inmersivo con un POI abierto: la cabecera superior se oculta con suavidad */
+      body.poi-open .hud-header {
+        opacity: 0;
+        transform: translateY(-14px);
+      }
+      body.poi-open .hud-header .title-card,
+      body.poi-open .hud-header .top-actions {
+        pointer-events: none;
+      }
+      /* Controles auxiliares de Paseo/Vuelo y aviso de modo: discretos durante la ficha */
+      body.poi-open .mode-hint,
+      body.poi-open #virtual-joystick,
+      body.poi-open #fly-controls {
+        opacity: 0;
+        pointer-events: none;
       }
 
       .title-card {
@@ -739,6 +757,7 @@
         -webkit-user-select: none;
         -webkit-touch-callout: none;
         pointer-events: auto;
+        transition: opacity 0.2s ease;
       }
 
       #virtual-joystick.visible {
@@ -766,6 +785,7 @@
         flex-direction: column;
         gap: 8px;
         pointer-events: auto;
+        transition: opacity 0.2s ease;
       }
 
       #fly-controls.visible {
@@ -933,29 +953,33 @@
         text-overflow: ellipsis;
       }
 
+      /* Ficha de POI minimalista anclada abajo, en cristal translúcido y sin botón de mapas */
       .poi-card {
         position: fixed;
-        top: 72px;
-        right: 16px;
+        /* Justo encima de la pestaña «Mostrar» (el JS la recoloca según el estado del dock) */
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 38px);
+        left: 50%;
+        transform: translate(-50%, 14px);
         z-index: 25;
-        width: min(336px, calc(100vw - 32px));
-        padding: 15px 16px 16px;
+        width: min(520px, calc(100vw - 24px));
+        max-height: calc(100vh - 140px);
+        overflow-y: auto;
+        padding: 10px 14px 11px;
         border-radius: var(--radius-lg);
-        background: rgba(249, 248, 245, 0.86);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border: 1px solid rgba(24, 28, 33, 0.12);
+        background: rgba(249, 248, 245, 0.76);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
         box-shadow: var(--shadow-card);
         color: var(--ink);
         opacity: 0;
-        transform: translateY(-10px);
         pointer-events: none;
-        transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .poi-card.visible {
         opacity: 1;
-        transform: translateY(0);
+        transform: translate(-50%, 0);
         pointer-events: auto;
       }
 
@@ -963,67 +987,52 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        margin-bottom: 4px;
+        gap: 8px;
+        margin-bottom: 2px;
+      }
+
+      .poi-card-head .tour-nav-btn {
+        width: 26px;
+        height: 26px;
+        font-size: 12.5px;
       }
 
       .poi-card-cat {
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
         color: var(--accent);
       }
 
       .poi-card-title {
-        margin: 0 0 6px;
+        margin: 0 0 4px;
         font-family: var(--font-display);
-        font-size: 16.5px;
+        font-size: 16px;
         font-weight: 700;
-        line-height: 1.25;
+        line-height: 1.22;
         letter-spacing: -0.015em;
         color: var(--ink);
       }
 
       .poi-card-desc {
-        margin: 0 0 10px;
-        font-size: 13px;
-        line-height: 1.48;
+        margin: 0 0 5px;
+        font-size: 12.5px;
+        line-height: 1.42;
         color: var(--ink-muted);
         white-space: pre-line;
       }
 
       .poi-card-meta {
-        margin: 0 0 12px;
-        font-size: 12px;
-        line-height: 1.4;
+        margin: 0;
+        font-size: 11.5px;
+        line-height: 1.35;
         color: var(--ink-soft);
       }
 
       .poi-card-meta:empty {
         display: none;
-      }
-
-      .poi-maps-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        width: 100%;
-        padding: 9px 14px;
-        border-radius: var(--radius-md);
-        background: var(--accent);
-        color: #ffffff;
-        font-family: var(--font-body);
-        font-size: 12.5px;
-        font-weight: 600;
-        text-decoration: none;
-        transition: background 0.15s ease;
-      }
-
-      .poi-maps-btn:hover {
-        background: var(--accent-hover);
       }
 
       .dock-actions {
@@ -1358,11 +1367,13 @@
         }
 
         .poi-card {
-          top: 80px;
-          left: auto;
-          right: 10px;
-          width: min(370px, calc(100vw - 20px));
-          padding: 12px 13px 13px;
+          width: calc(100vw - 16px);
+          bottom: 48px; /* pestaña «Mostrar» móvil (38px + 10px); el JS lo ajusta al desplegar el dock */
+          padding: 8px 12px 9px;
+        }
+        .poi-card-head .tour-nav-btn {
+          width: 28px;
+          height: 28px;
         }
         .tour-card {
           width: calc(100vw - 16px);
@@ -1519,13 +1530,21 @@
         }
 
         .poi-card {
-          top: 68px;
-          left: auto;
-          right: 12px;
-          width: min(310px, calc(100vw - 24px));
-          max-height: calc(100vh - 160px);
-          overflow-y: auto;
-          padding: 11px 12px 12px;
+          width: min(460px, calc(100vw - 24px));
+          bottom: 44px; /* pestaña «Mostrar» horizontal (34px + 10px) */
+          max-height: calc(100vh - 96px);
+          padding: 7px 12px 8px;
+        }
+        .poi-card-head .tour-nav-btn {
+          width: 24px;
+          height: 24px;
+        }
+        .poi-card-title {
+          font-size: 14.5px;
+        }
+        .poi-card-desc {
+          font-size: 11.5px;
+          margin-bottom: 3px;
         }
         .tour-card {
           width: min(460px, calc(100vw - 24px));
@@ -1658,13 +1677,6 @@
       <h2 id="poi-card-title" class="poi-card-title"></h2>
       <p id="poi-card-desc" class="poi-card-desc"></p>
       <div id="poi-card-meta" class="poi-card-meta"></div>
-      <a
-        id="poi-card-maps"
-        class="poi-maps-btn"
-        href="#"
-        target="_blank"
-        rel="noopener noreferrer"
-      >Ver en Google Maps / Cómo llegar</a>
     </aside>
 
     <div id="notice-banner" class="notice-banner" role="status" aria-live="polite"></div>
@@ -2141,7 +2153,6 @@
         poiCardTitle: document.getElementById('poi-card-title'),
         poiCardDesc: document.getElementById('poi-card-desc'),
         poiCardMeta: document.getElementById('poi-card-meta'),
-        poiCardMaps: document.getElementById('poi-card-maps'),
         btnPoiClose: document.getElementById('btn-poi-close'),
         loadingOverlay: document.getElementById('loading-overlay'),
         progressFill: document.getElementById('progress-fill'),
@@ -6172,6 +6183,8 @@ out tags geom;`;
         if (document.pointerLockElement === renderer.domElement) {
           try { document.exitPointerLock?.(); } catch {}
         }
+        // Si había una ficha de POI abierta, cerrarla para no solapar tarjetas
+        if (state.selectedPoiId) closePoiCard();
         state.tour.active = true;
         state.poiTransition = null;
         controls.enabled = false;
@@ -6443,9 +6456,12 @@ out tags geom;`;
       function closePoiCard() {
         state.selectedPoiId = null;
         dom.poiCard.classList.remove('visible');
+        document.body.classList.remove('poi-open');
         for (const item of sceneRefs.poiElements || []) {
           item.el.classList.remove('selected');
         }
+        // Devolver la barra de controles (y con ella la cabecera superior) al salir del modo inmersivo
+        if (!state.tour.active) setDockCollapsed(false);
         requestRender();
       }
 
@@ -6509,8 +6525,10 @@ out tags geom;`;
         dom.poiCardTitle.textContent = poi.name;
         dom.poiCardDesc.textContent = poi.desc || '';
         dom.poiCardMeta.textContent = poi.meta || '';
-        dom.poiCardMaps.href = `https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lon}`;
         dom.poiCard.classList.add('visible');
+        // Modo inmersivo: ocultar la cabecera superior y plegar la barra de controles
+        document.body.classList.add('poi-open');
+        setDockCollapsed(true);
 
         // 'Be' tiene un encuadre frontal cercano dedicado en Aérea, Paseo y Vuelo
         if (poi.id === BE_POI_ID) {
@@ -6790,15 +6808,16 @@ out tags geom;`;
         applySolarTime(parseFloat(e.target.value));
       });
 
-      // Coloca la tarjeta del tour justo encima del dock visible: pestaña «Mostrar» si está
-      // oculto, o barra completa si el usuario la despliega durante la visita.
-      function updateTourCardPosition() {
-        if (!dom.tourCard || !dom.dockWrapper) return;
+      // Coloca las tarjetas inferiores (tour y ficha de POI) justo encima del dock visible:
+      // pestaña «Mostrar» si está oculto, o barra completa si el usuario la despliega.
+      function updateBottomCardsPosition() {
+        if (!dom.dockWrapper) return;
         const dockBottom = parseFloat(getComputedStyle(dom.dockWrapper).bottom) || 0;
         const toggleH = dom.btnDockToggle.offsetHeight || 0;
         const panelH = state.dockCollapsed ? 0 : (dom.dockPanel ? dom.dockPanel.offsetHeight : 0);
-        const gap = 10;
-        dom.tourCard.style.bottom = `${Math.round(dockBottom + toggleH + panelH + gap)}px`;
+        const bottom = `${Math.round(dockBottom + toggleH + panelH + 10)}px`;
+        if (dom.tourCard) dom.tourCard.style.bottom = bottom;
+        if (dom.poiCard) dom.poiCard.style.bottom = bottom;
       }
 
       function setDockCollapsed(collapsed) {
@@ -6806,7 +6825,7 @@ out tags geom;`;
         dom.dockWrapper.classList.toggle('collapsed', state.dockCollapsed);
         dom.btnDockToggle.setAttribute('aria-expanded', String(!state.dockCollapsed));
         dom.btnDockToggle.textContent = state.dockCollapsed ? '▴ Mostrar' : '▾ Ocultar';
-        updateTourCardPosition();
+        updateBottomCardsPosition();
       }
 
       function toggleDock() {
@@ -6839,6 +6858,23 @@ out tags geom;`;
       renderer.domElement.addEventListener('wheel', () => {
         if (state.tour.active) stopGuidedTour();
       }, { capture: true, passive: true });
+
+      // Cerrar la ficha del POI al tocar el fondo del mapa (solo si no se arrastra ni se hace zoom)
+      let poiTapStart = null;
+      renderer.domElement.addEventListener('pointerdown', (e) => {
+        if (!state.selectedPoiId || poiTapStart) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        poiTapStart = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }, { capture: true });
+      window.addEventListener('pointerup', (e) => {
+        if (!poiTapStart || e.pointerId !== poiTapStart.id) return;
+        const moved = Math.hypot(e.clientX - poiTapStart.x, e.clientY - poiTapStart.y);
+        poiTapStart = null;
+        if (moved <= 8 && state.selectedPoiId) closePoiCard();
+      }, { capture: true });
+      window.addEventListener('pointercancel', (e) => {
+        if (poiTapStart && e.pointerId === poiTapStart.id) poiTapStart = null;
+      }, { capture: true });
 
       // Teclado global (WASD, flechas, espacio, Mayús, Q/E, H, Escape)
       const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
@@ -7039,7 +7075,7 @@ out tags geom;`;
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
-        updateTourCardPosition();
+        updateBottomCardsPosition();
         requestRender();
       });
 
