@@ -557,12 +557,13 @@
       /* ─── Tarjeta narrativa de Visita Guiada ─── */
       .tour-card {
         position: fixed;
-        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 96px);
+        /* Pegada al borde inferior, justo encima de la pestaña «Mostrar» del dock (28px + 10px) */
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 38px);
         left: 50%;
         transform: translate(-50%, 14px);
         z-index: 24;
         width: min(540px, calc(100vw - 24px));
-        padding: 13px 16px 14px;
+        padding: 10px 15px 11px;
         border-radius: var(--radius-lg);
         background: rgba(249, 248, 245, 0.84);
         backdrop-filter: blur(10px);
@@ -573,7 +574,7 @@
         opacity: 0;
         pointer-events: none;
         overflow: hidden;
-        transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+        transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .tour-card.visible {
@@ -613,10 +614,12 @@
         font-size: 15.5px;
         font-weight: 700;
         letter-spacing: -0.015em;
+        line-height: 1.2;
         color: var(--ink);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        /* Título completo: permite 2 líneas en pantallas estrechas, nunca se recorta con puntos suspensivos */
+        white-space: normal;
+        overflow-wrap: anywhere;
+        min-width: 0;
       }
 
       .tour-nav {
@@ -1363,11 +1366,12 @@
         }
         .tour-card {
           width: calc(100vw - 16px);
-          bottom: calc(max(12px, env(safe-area-inset-bottom)) + 144px);
-          padding: 11px 13px 13px;
+          bottom: 48px; /* pestaña «Mostrar» móvil (38px + 10px); el JS lo ajusta al desplegar el dock */
+          padding: 9px 12px 10px;
         }
         .tour-title {
-          font-size: 14px;
+          font-size: 15px;
+          line-height: 1.18;
         }
         .tour-desc {
           font-size: 12px;
@@ -1525,11 +1529,11 @@
         }
         .tour-card {
           width: min(460px, calc(100vw - 24px));
-          bottom: calc(max(8px, env(safe-area-inset-bottom)) + 92px);
-          padding: 9px 12px 11px;
+          bottom: 44px; /* pestaña «Mostrar» horizontal (34px + 10px) */
+          padding: 8px 12px 9px;
         }
         .tour-title {
-          font-size: 13.5px;
+          font-size: 14px;
         }
         .tour-desc {
           font-size: 11.5px;
@@ -2147,6 +2151,7 @@
         noticeBanner: document.getElementById('notice-banner'),
         modeHint: document.getElementById('mode-hint'),
         dockWrapper: document.getElementById('dock-wrapper'),
+        dockPanel: document.getElementById('dock-panel'),
         btnDockToggle: document.getElementById('btn-dock-toggle'),
         btnCamOrbit: document.getElementById('btn-cam-orbit'),
         btnCamWalk: document.getElementById('btn-cam-walk'),
@@ -6172,6 +6177,8 @@ out tags geom;`;
         controls.enabled = false;
         dom.tourCard.classList.add('visible');
         dom.poiPinsLayer.classList.add('tour-dimmed');
+        // Ocultar la barra de controles para dejar la vista panorámica despejada
+        setDockCollapsed(true);
         updateTourButtonUI();
         goToTourStop(startIdx);
       }
@@ -6182,6 +6189,8 @@ out tags geom;`;
         dom.tourCard.classList.remove('visible');
         dom.poiPinsLayer.classList.remove('tour-dimmed');
         dom.tourProgressBar.style.width = '0%';
+        // Al salir del tour, devolver la barra de controles a su sitio
+        setDockCollapsed(false);
         updateTourButtonUI();
         if (keepControls && state.cameraMode === 'orbit') {
           controls.enabled = true;
@@ -6781,11 +6790,27 @@ out tags geom;`;
         applySolarTime(parseFloat(e.target.value));
       });
 
-      function toggleDock() {
-        state.dockCollapsed = !state.dockCollapsed;
+      // Coloca la tarjeta del tour justo encima del dock visible: pestaña «Mostrar» si está
+      // oculto, o barra completa si el usuario la despliega durante la visita.
+      function updateTourCardPosition() {
+        if (!dom.tourCard || !dom.dockWrapper) return;
+        const dockBottom = parseFloat(getComputedStyle(dom.dockWrapper).bottom) || 0;
+        const toggleH = dom.btnDockToggle.offsetHeight || 0;
+        const panelH = state.dockCollapsed ? 0 : (dom.dockPanel ? dom.dockPanel.offsetHeight : 0);
+        const gap = 10;
+        dom.tourCard.style.bottom = `${Math.round(dockBottom + toggleH + panelH + gap)}px`;
+      }
+
+      function setDockCollapsed(collapsed) {
+        state.dockCollapsed = Boolean(collapsed);
         dom.dockWrapper.classList.toggle('collapsed', state.dockCollapsed);
         dom.btnDockToggle.setAttribute('aria-expanded', String(!state.dockCollapsed));
         dom.btnDockToggle.textContent = state.dockCollapsed ? '▴ Mostrar' : '▾ Ocultar';
+        updateTourCardPosition();
+      }
+
+      function toggleDock() {
+        setDockCollapsed(!state.dockCollapsed);
       }
       dom.btnDockToggle.addEventListener('click', toggleDock);
 
@@ -7014,6 +7039,7 @@ out tags geom;`;
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
+        updateTourCardPosition();
         requestRender();
       });
 
