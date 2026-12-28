@@ -248,12 +248,12 @@
       }
 
       .title-subtitle {
-        margin-top: 2px;
-        font-size: 11.5px;
+        margin-top: 3px;
+        font-size: 12.5px;
+        font-weight: 500;
         line-height: 1.3;
         color: var(--ink-muted);
-        font-family: var(--font-mono);
-        font-variant-numeric: tabular-nums;
+        font-family: var(--font-body);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -304,7 +304,8 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        width: min(1380px, calc(100vw - 24px));
+        width: fit-content;
+        max-width: calc(100vw - 24px);
         pointer-events: none;
         transition: transform 0.34s cubic-bezier(0.16, 1, 0.3, 1);
       }
@@ -318,15 +319,17 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        height: 30px;
-        padding: 0 14px;
+        height: 28px;
+        padding: 0 12px;
         border-radius: 10px 10px 0 0;
         border: 1px solid var(--border-subtle);
         border-bottom: none;
-        background: var(--surface-light);
+        background: rgba(249, 248, 245, 0.78);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
         color: var(--ink);
         font-family: var(--font-body);
-        font-size: 12px;
+        font-size: 11.5px;
         font-weight: 600;
         cursor: pointer;
         box-shadow: 0 -4px 16px rgba(15, 20, 26, 0.08);
@@ -335,22 +338,25 @@
       }
 
       .dock-toggle:hover {
-        background: #ffffff;
+        background: rgba(255, 255, 255, 0.92);
       }
 
       .dock-panel {
         pointer-events: auto;
-        width: 100%;
-        padding: 10px 12px;
+        width: auto;
+        max-width: 100%;
+        padding: 7px 10px;
         border-radius: var(--radius-lg);
-        background: var(--surface-light);
-        border: 1px solid var(--border-subtle);
+        background: rgba(249, 248, 245, 0.76);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(24, 28, 33, 0.12);
         box-shadow: var(--shadow-dock);
         display: flex;
         flex-wrap: nowrap;
         align-items: center;
         justify-content: center;
-        gap: 9px;
+        gap: 8px;
         overflow-x: auto;
         scrollbar-width: none;
       }
@@ -440,28 +446,97 @@
         font-weight: 600;
       }
 
+      .tour-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid rgba(184, 93, 56, 0.38);
+        background: rgba(184, 93, 56, 0.12);
+        color: var(--accent-hover);
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 600;
+        padding: 6px 11px;
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+      }
+
+      .tour-btn:hover {
+        background: rgba(184, 93, 56, 0.20);
+        border-color: rgba(184, 93, 56, 0.55);
+      }
+
+      .tour-btn.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        box-shadow: 0 3px 10px rgba(184, 93, 56, 0.32);
+      }
+
+      .tour-btn svg {
+        width: 13px;
+        height: 13px;
+        flex-shrink: 0;
+      }
+
+      .dock-info-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--ink);
+        font-family: var(--font-display);
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s ease, border-color 0.15s ease;
+      }
+
+      .dock-info-btn:hover {
+        background: #ffffff;
+        border-color: rgba(24, 28, 33, 0.24);
+      }
+
       .time-control {
         display: flex;
         align-items: center;
-        gap: 8px;
+        gap: 6px;
         flex-shrink: 0;
+      }
+
+      .solar-icon {
+        width: 16px;
+        height: 16px;
+        color: var(--accent);
+        flex-shrink: 0;
+        display: block;
       }
 
       .time-label {
         font-family: var(--font-mono);
-        font-size: 12.5px;
+        font-size: 12px;
         font-weight: 500;
         font-variant-numeric: tabular-nums;
         color: var(--ink);
-        min-width: 44px;
+        min-width: 40px;
         text-align: right;
       }
 
       input[type="range"].solar-slider {
         -webkit-appearance: none;
         appearance: none;
-        width: 92px;
-        height: 6px;
+        width: 72px;
+        height: 5px;
         border-radius: 99px;
         background: linear-gradient(90deg, #1f2b42 0%, #c87b4a 24%, #82b4d9 50%, #d47b47 76%, #1f2b42 100%);
         cursor: pointer;
@@ -470,8 +545,8 @@
       input[type="range"].solar-slider::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
         border-radius: 50%;
         background: #ffffff;
         border: 2px solid var(--accent);
@@ -479,12 +554,133 @@
       }
 
       input[type="range"].solar-slider::-moz-range-thumb {
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
         border-radius: 50%;
         background: #ffffff;
         border: 2px solid var(--accent);
         box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      }
+
+      /* ─── Tarjeta narrativa de Visita Guiada ─── */
+      .tour-card {
+        position: fixed;
+        bottom: calc(max(16px, env(safe-area-inset-bottom)) + 96px);
+        left: 50%;
+        transform: translate(-50%, 14px);
+        z-index: 24;
+        width: min(540px, calc(100vw - 24px));
+        padding: 13px 16px 14px;
+        border-radius: var(--radius-lg);
+        background: rgba(249, 248, 245, 0.84);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(24, 28, 33, 0.12);
+        box-shadow: var(--shadow-card);
+        color: var(--ink);
+        opacity: 0;
+        pointer-events: none;
+        overflow: hidden;
+        transition: opacity 0.25s ease, transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .tour-card.visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+        pointer-events: auto;
+      }
+
+      .tour-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 5px;
+      }
+
+      .tour-heading-wrap {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+      }
+
+      .tour-step {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .tour-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 15.5px;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .tour-nav {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-shrink: 0;
+      }
+
+      .tour-nav-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.72);
+        color: var(--ink);
+        font-family: var(--font-body);
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        transition: background 0.14s ease, border-color 0.14s ease;
+      }
+
+      .tour-nav-btn:hover {
+        background: #ffffff;
+        border-color: rgba(24, 28, 33, 0.25);
+      }
+
+      .tour-nav-btn.exit {
+        color: var(--accent-hover);
+      }
+
+      .tour-desc {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--ink-muted);
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      .tour-progress-bar {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        height: 2.5px;
+        width: 0%;
+        background: var(--accent);
+        transition: width 0.12s linear;
       }
 
       /* ─── Aviso discreto de modo / controles ─── */
@@ -647,6 +843,232 @@
         font-size: 10.5px;
       }
 
+      /* ─── Puntos de Interés (POIs) 3D interactivos y Ficha ─── */
+      #poi-pins-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 12;
+        pointer-events: none;
+        overflow: hidden;
+        opacity: 1;
+        transition: opacity 0.25s ease;
+      }
+
+      #poi-pins-layer.hidden {
+        display: none;
+      }
+
+      #poi-pins-layer.tour-dimmed {
+        opacity: 0.36;
+      }
+
+      .poi-pin {
+        position: absolute;
+        left: 0;
+        top: 0;
+        pointer-events: auto;
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 10px 4px 7px;
+        border-radius: 999px;
+        border: 1px solid rgba(24, 28, 33, 0.18);
+        background: rgba(249, 248, 245, 0.94);
+        color: var(--ink);
+        box-shadow: 0 4px 14px rgba(15, 20, 26, 0.20);
+        font-family: var(--font-body);
+        font-size: 11.5px;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        will-change: transform;
+        transition: background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+
+      .poi-pin::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        bottom: -5px;
+        transform: translateX(-50%);
+        width: 0;
+        height: 0;
+        border-left: 5px solid transparent;
+        border-right: 5px solid transparent;
+        border-top: 5px solid rgba(249, 248, 245, 0.94);
+      }
+
+      .poi-pin.is-major {
+        background: rgba(24, 28, 33, 0.90);
+        color: #f9f8f5;
+        border-color: rgba(255, 255, 255, 0.22);
+        font-size: 12px;
+        padding: 5px 11px 5px 8px;
+      }
+
+      .poi-pin.is-major::after {
+        border-top-color: rgba(24, 28, 33, 0.90);
+      }
+
+      .poi-pin:hover,
+      .poi-pin.selected {
+        background: #ffffff;
+        color: var(--ink);
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px rgba(169, 71, 40, 0.25), 0 8px 20px rgba(15, 20, 26, 0.26);
+        z-index: 4;
+      }
+
+      .poi-pin:hover::after,
+      .poi-pin.selected::after {
+        border-top-color: #ffffff;
+      }
+
+      .poi-pin-icon {
+        font-size: 13px;
+        line-height: 1;
+        flex-shrink: 0;
+      }
+
+      .poi-pin-name {
+        max-width: 175px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .poi-card {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        z-index: 25;
+        width: min(336px, calc(100vw - 32px));
+        padding: 15px 16px 16px;
+        border-radius: var(--radius-lg);
+        background: rgba(249, 248, 245, 0.86);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        border: 1px solid rgba(24, 28, 33, 0.12);
+        box-shadow: var(--shadow-card);
+        color: var(--ink);
+        opacity: 0;
+        transform: translateY(-10px);
+        pointer-events: none;
+        transition: opacity 0.22s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .poi-card.visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+      }
+
+      .poi-card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 4px;
+      }
+
+      .poi-card-cat {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent);
+      }
+
+      .poi-card-title {
+        margin: 0 0 6px;
+        font-family: var(--font-display);
+        font-size: 16.5px;
+        font-weight: 700;
+        line-height: 1.25;
+        letter-spacing: -0.015em;
+        color: var(--ink);
+      }
+
+      .poi-card-desc {
+        margin: 0 0 10px;
+        font-size: 13px;
+        line-height: 1.48;
+        color: var(--ink-muted);
+      }
+
+      .poi-card-meta {
+        margin: 0 0 12px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--ink-soft);
+      }
+
+      .poi-card-meta:empty {
+        display: none;
+      }
+
+      .poi-maps-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        width: 100%;
+        padding: 9px 14px;
+        border-radius: var(--radius-md);
+        background: var(--accent);
+        color: #ffffff;
+        font-family: var(--font-body);
+        font-size: 12.5px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background 0.15s ease;
+      }
+
+      .poi-maps-btn:hover {
+        background: var(--accent-hover);
+      }
+
+      .dock-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+
+      .dock-pin-btn {
+        appearance: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        border-radius: var(--radius-sm);
+        border: 1px solid rgba(24, 28, 33, 0.16);
+        background: rgba(255, 255, 255, 0.65);
+        color: var(--ink-muted);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      }
+
+      .dock-pin-btn:hover {
+        background: #ffffff;
+        color: var(--ink);
+      }
+
+      .dock-pin-btn.active {
+        background: var(--accent-soft);
+        color: var(--accent-hover);
+        border-color: rgba(169, 71, 40, 0.35);
+      }
+
+      .dock-pin-btn svg {
+        width: 15px;
+        height: 15px;
+      }
+
       /* ─── Modal de Información y Ajustes ─── */
       #info-modal {
         position: fixed;
@@ -802,35 +1224,90 @@
       }
 
       @media (max-width: 780px) {
+        .title-card {
+          padding: 9px 12px;
+          max-width: calc(100vw - 24px);
+        }
         .title-card h1 {
           font-size: 15px;
         }
         .title-subtitle {
-          font-size: 10.5px;
+          font-size: 11px;
         }
         .dock-wrapper {
-          width: calc(100vw - 16px);
+          width: auto;
+          max-width: calc(100vw - 12px);
           bottom: max(10px, env(safe-area-inset-bottom));
         }
         .dock-panel {
-          padding: 9px 10px;
-          gap: 8px;
-          justify-content: flex-start;
+          padding: 5px 6px;
+          gap: 4px;
+          justify-content: center;
         }
-        .seg-btn, .toggle-btn {
-          padding: 7px 9px;
+        .dock-divider {
+          display: none;
+        }
+        .seg-btn {
+          padding: 5px 5.5px;
+          font-size: 10.5px;
+        }
+        .tour-btn {
+          padding: 5px 6px;
+          font-size: 10.5px;
+          gap: 3px;
+        }
+        .tour-btn svg {
+          width: 11px;
+          height: 11px;
+        }
+        .dock-actions {
+          gap: 3px;
+        }
+        .dock-pin-btn,
+        .dock-info-btn {
+          width: 26px;
+          height: 26px;
           font-size: 12px;
         }
+        .solar-icon {
+          width: 14px;
+          height: 14px;
+        }
         input[type="range"].solar-slider {
-          width: 88px;
+          width: 32px;
+        }
+        .time-label {
+          display: none;
+        }
+        .poi-card {
+          top: 76px;
+          left: 10px;
+          right: 10px;
+          width: auto;
+          padding: 12px 13px 13px;
+        }
+        .tour-card {
+          width: calc(100vw - 16px);
+          bottom: calc(max(10px, env(safe-area-inset-bottom)) + 86px);
+          padding: 11px 13px 13px;
+        }
+        .tour-title {
+          font-size: 14px;
+        }
+        .tour-desc {
+          font-size: 12px;
+        }
+        .tour-nav-btn {
+          width: 34px;
+          height: 34px;
         }
         #virtual-joystick {
           width: 98px;
           height: 98px;
-          bottom: 108px;
+          bottom: 98px;
         }
         #fly-controls {
-          bottom: 108px;
+          bottom: 98px;
         }
         .mode-hint {
           display: none;
@@ -841,25 +1318,52 @@
   <body data-state="loading" data-camera="orbit">
     <div id="canvas-container" data-testid="valdestillas-canvas"></div>
     <div id="labels-layer" aria-hidden="true"></div>
+    <div id="poi-pins-layer" aria-label="Puntos de interés de Valdestillas"></div>
 
     <!-- Cabecera superior minimalista -->
     <header class="hud-header">
       <div class="title-card">
         <h1>Valdestillas 3D</h1>
-        <div class="title-subtitle">41.4804° N · 4.7716° O · 2.100 × 2.100 m</div>
-      </div>
-      <div class="top-actions">
-        <button
-          id="btn-info"
-          class="icon-btn"
-          type="button"
-          aria-label="Información, controles y créditos legales"
-          title="Información y créditos"
-        >i</button>
+        <div class="title-subtitle">Entre pinares y el río Adaja · Valladolid</div>
       </div>
     </header>
 
+    <!-- Ficha flotante de detalle del POI seleccionado -->
+    <aside id="poi-card" class="poi-card" aria-label="Detalle del punto de interés" aria-live="polite">
+      <div class="poi-card-head">
+        <span id="poi-card-cat" class="poi-card-cat"></span>
+        <button id="btn-poi-close" class="tour-nav-btn" type="button" aria-label="Cerrar ficha de lugar" title="Cerrar">✕</button>
+      </div>
+      <h2 id="poi-card-title" class="poi-card-title"></h2>
+      <p id="poi-card-desc" class="poi-card-desc"></p>
+      <div id="poi-card-meta" class="poi-card-meta"></div>
+      <a
+        id="poi-card-maps"
+        class="poi-maps-btn"
+        href="#"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Ver en Google Maps / Cómo llegar</a>
+    </aside>
+
     <div id="notice-banner" class="notice-banner" role="status" aria-live="polite"></div>
+
+    <!-- Tarjeta narrativa de la Visita Guiada -->
+    <section id="tour-card" class="tour-card" aria-label="Narración de la visita guiada" aria-live="polite">
+      <div class="tour-card-head">
+        <div class="tour-heading-wrap">
+          <span id="tour-step" class="tour-step">1 / 5</span>
+          <h2 id="tour-title" class="tour-title">Vista Panorámica</h2>
+        </div>
+        <div class="tour-nav">
+          <button id="btn-tour-prev" class="tour-nav-btn" type="button" aria-label="Parada anterior" title="Anterior">&lt;</button>
+          <button id="btn-tour-next" class="tour-nav-btn" type="button" aria-label="Siguiente parada" title="Siguiente">&gt;</button>
+          <button id="btn-tour-exit" class="tour-nav-btn exit" type="button" aria-label="Salir de la visita guiada" title="Salir del tour">✕</button>
+        </div>
+      </div>
+      <p id="tour-desc" class="tour-desc">Panorámica general del casco urbano rodeado por el pinar castellano y el valle del Adaja.</p>
+      <div id="tour-progress-bar" class="tour-progress-bar" aria-hidden="true"></div>
+    </section>
 
     <!-- Hint contextual para Paseo / Vuelo -->
     <div id="mode-hint" class="mode-hint" aria-live="polite"></div>
@@ -875,7 +1379,7 @@
       <button id="btn-fly-down" class="fly-btn" type="button" aria-label="Bajar altitud (tecla Q)">Bajar (Q)</button>
     </div>
 
-    <!-- Dock inferior colapsable -->
+    <!-- Dock inferior minimalista -->
     <nav id="dock-wrapper" class="dock-wrapper" aria-label="Controles de la maqueta 3D">
       <button
         id="btn-dock-toggle"
@@ -884,10 +1388,10 @@
         aria-expanded="true"
         aria-controls="dock-panel"
         aria-label="Ocultar o mostrar panel de controles"
-      >▾ Ocultar controles</button>
+      >▾ Ocultar</button>
 
       <div id="dock-panel" class="dock-panel">
-        <!-- Modo de cámara -->
+        <!-- 1. Modo de cámara -->
         <div class="dock-group" role="group" aria-label="Modo de cámara">
           <div class="segmented">
             <button id="btn-cam-orbit" class="seg-btn active" type="button" aria-pressed="true">Aérea</button>
@@ -896,22 +1400,24 @@
           </div>
         </div>
 
-        <!-- Vistas rápidas (Aérea) -->
-        <div id="orbit-presets-group" class="dock-group" role="group" aria-label="Vistas rápidas">
-          <div class="dock-divider" aria-hidden="true"></div>
-          <div class="segmented">
-            <button id="btn-view-overview" class="seg-btn active" type="button">General</button>
-            <button id="btn-view-plaza" class="seg-btn" type="button">Plaza Mayor</button>
-            <button id="btn-view-church" class="seg-btn" type="button">Iglesia</button>
-            <button id="btn-view-nature" class="seg-btn" type="button">Río Adaja</button>
-            <button id="btn-view-station" class="seg-btn" type="button">Estación</button>
-          </div>
-        </div>
+        <div class="dock-divider" aria-hidden="true"></div>
+
+        <!-- 2. Visita Guiada -->
+        <button id="btn-guided-tour" class="tour-btn" type="button" aria-pressed="false">
+          <svg id="tour-btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M4 2.8v10.4L13 8 4 2.8z"/>
+          </svg>
+          <span id="tour-btn-label">Visita Guiada</span>
+        </button>
 
         <div class="dock-divider" aria-hidden="true"></div>
 
-        <!-- Hora del día -->
+        <!-- 3. Hora del día -->
         <div class="time-control">
+          <svg id="solar-icon" class="solar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
           <label for="solar-slider" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Hora del día</label>
           <input
             id="solar-slider"
@@ -928,9 +1434,28 @@
 
         <div class="dock-divider" aria-hidden="true"></div>
 
-        <!-- Etiquetas -->
-        <div class="dock-group" role="group" aria-label="Etiquetas">
-          <button id="btn-toggle-labels" class="toggle-btn active" type="button" aria-pressed="true">Etiquetas</button>
+        <!-- 4. Pines POI e Información -->
+        <div class="dock-actions">
+          <button
+            id="btn-toggle-pois"
+            class="dock-pin-btn active"
+            type="button"
+            aria-pressed="true"
+            aria-label="Mostrar u ocultar puntos de interés"
+            title="Mostrar / ocultar puntos de interés"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/>
+              <circle cx="12" cy="11" r="2.2"/>
+            </svg>
+          </button>
+          <button
+            id="btn-info"
+            class="dock-info-btn"
+            type="button"
+            aria-label="Información, controles y créditos legales"
+            title="Información y créditos"
+          >i</button>
         </div>
       </div>
     </nav>
@@ -964,8 +1489,9 @@
         <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
           <h3>Modos de navegación</h3>
           <ul>
-            <li><strong>Aérea:</strong> Arrastra para rotar, rueda o pellizco para acercar y botón derecho para desplazar. Usa las vistas rápidas para volar a <em>General</em>, <em>Plaza Mayor</em>, <em>Iglesia</em> o <em>Entorno / Pinar</em>.</li>
-            <li><strong>Paseo (1,70 m):</strong> Muévete con <code>WASD</code> o flechas (mantén <code>Mayús</code> para correr) y arrastra para mirar. En móvil o tablet usa el joystick virtual en pantalla.</li>
+            <li><strong>Aérea:</strong> Arrastra para rotar, rueda o pellizco para acercar y botón derecho para desplazar.</li>
+            <li><strong>Visita Guiada:</strong> Recorrido automático por los 5 lugares clave de Valdestillas con saltos manuales (<code>&lt;</code> / <code>&gt;</code>) e interrupción instantánea al interactuar.</li>
+            <li><strong>Paseo (1,70 m):</strong> Muévete con <code>WASD</code> o flechas (mantén <code>Mayús</code> para correr) y arrastra para mirar. En móvil o tablet usa el joystick virtual y desliza por la mitad derecha.</li>
             <li><strong>Vuelo libre:</strong> Desplázate por el espacio con <code>WASD</code> y cambia de altitud con <code>Q</code> (bajar) / <code>E</code> (subir) o los botones flotantes.</li>
             <li><strong>Atajo:</strong> Pulsa <code>H</code> para ocultar o mostrar el panel inferior de controles.</li>
           </ul>
@@ -1249,6 +1775,14 @@
       const dom = {
         canvasContainer: document.getElementById('canvas-container'),
         labelsLayer: document.getElementById('labels-layer'),
+        poiPinsLayer: document.getElementById('poi-pins-layer'),
+        poiCard: document.getElementById('poi-card'),
+        poiCardCat: document.getElementById('poi-card-cat'),
+        poiCardTitle: document.getElementById('poi-card-title'),
+        poiCardDesc: document.getElementById('poi-card-desc'),
+        poiCardMeta: document.getElementById('poi-card-meta'),
+        poiCardMaps: document.getElementById('poi-card-maps'),
+        btnPoiClose: document.getElementById('btn-poi-close'),
         loadingOverlay: document.getElementById('loading-overlay'),
         progressFill: document.getElementById('progress-fill'),
         progressBarRole: document.getElementById('progress-bar-role'),
@@ -1261,16 +1795,22 @@
         btnCamOrbit: document.getElementById('btn-cam-orbit'),
         btnCamWalk: document.getElementById('btn-cam-walk'),
         btnCamFly: document.getElementById('btn-cam-fly'),
-        orbitPresetsGroup: document.getElementById('orbit-presets-group'),
-        btnViewOverview: document.getElementById('btn-view-overview'),
-        btnViewPlaza: document.getElementById('btn-view-plaza'),
-        btnViewChurch: document.getElementById('btn-view-church'),
-        btnViewNature: document.getElementById('btn-view-nature'),
-        btnViewStation: document.getElementById('btn-view-station'),
+        btnGuidedTour: document.getElementById('btn-guided-tour'),
+        tourBtnIcon: document.getElementById('tour-btn-icon'),
+        tourBtnLabel: document.getElementById('tour-btn-label'),
+        solarIcon: document.getElementById('solar-icon'),
         solarSlider: document.getElementById('solar-slider'),
         timeReadout: document.getElementById('time-readout'),
-        btnToggleLabels: document.getElementById('btn-toggle-labels'),
+        btnTogglePois: document.getElementById('btn-toggle-pois'),
         btnInfo: document.getElementById('btn-info'),
+        tourCard: document.getElementById('tour-card'),
+        tourStep: document.getElementById('tour-step'),
+        tourTitle: document.getElementById('tour-title'),
+        tourDesc: document.getElementById('tour-desc'),
+        btnTourPrev: document.getElementById('btn-tour-prev'),
+        btnTourNext: document.getElementById('btn-tour-next'),
+        btnTourExit: document.getElementById('btn-tour-exit'),
+        tourProgressBar: document.getElementById('tour-progress-bar'),
         infoModal: document.getElementById('info-modal'),
         btnInfoClose: document.getElementById('btn-info-close'),
         btnClearCache: document.getElementById('btn-clear-cache'),
@@ -1755,6 +2295,18 @@
   way["highway"](${bbox});
   way["railway"](${bbox});
   node["railway"~"station|halt"](${bbox});
+  node["name"]["amenity"](${bbox});
+  way["name"]["amenity"](${bbox});
+  node["name"]["shop"](${bbox});
+  way["name"]["shop"](${bbox});
+  node["name"]["tourism"](${bbox});
+  way["name"]["tourism"](${bbox});
+  node["name"]["historic"](${bbox});
+  way["name"]["historic"](${bbox});
+  node["name"]["leisure"](${bbox});
+  way["name"]["leisure"](${bbox});
+  node["name"]["railway"](${bbox});
+  way["name"]["railway"](${bbox});
   way["leisure"="park"](${bbox});
   way["landuse"~"grass|forest"](${bbox});
   way["natural"="wood"](${bbox});
@@ -1775,23 +2327,58 @@ out tags geom;`;
         const trees = [];
         const waterPolys = [];
         const rivers = [];
+        const osmPois = [];
+        const seenOsmPoiIds = new Set();
         const elements = Array.isArray(rawJson?.elements) ? rawJson.elements : [];
+
+        function maybePushOsmPoi(el, lat, lon, px, pz, heightHint = 6.5) {
+          const tags = el.tags || {};
+          if (!tags.name) return;
+          if (!(tags.amenity || tags.shop || tags.tourism || tags.historic || tags.leisure || tags.railway)) return;
+          if (Math.abs(px) > HALF_AREA - 8 || Math.abs(pz) > HALF_AREA - 8) return;
+          const uid = `${el.type}:${el.id}`;
+          if (seenOsmPoiIds.has(uid)) return;
+          seenOsmPoiIds.add(uid);
+          osmPois.push({
+            id: uid,
+            name: String(tags.name).trim(),
+            lat: Number(lat.toFixed(6)),
+            lon: Number(lon.toFixed(6)),
+            x: Number(px.toFixed(2)),
+            z: Number(pz.toFixed(2)),
+            heightHint: Number(heightHint.toFixed(2)),
+            amenity: tags.amenity || '',
+            shop: tags.shop || '',
+            tourism: tags.tourism || '',
+            historic: tags.historic || '',
+            leisure: tags.leisure || '',
+            railway: tags.railway || '',
+            building: tags.building || '',
+            street: tags['addr:street'] || '',
+            housenumber: tags['addr:housenumber'] || '',
+            phone: tags.phone || '',
+            openingHours: tags.opening_hours || '',
+            website: tags.website || '',
+            cuisine: tags.cuisine || ''
+          });
+        }
 
         for (const el of elements) {
           const tags = el.tags || {};
 
           if (el.type === 'node') {
-            if (tags.natural === 'tree' && typeof el.lat === 'number' && typeof el.lon === 'number') {
-              const p = geoToSceneLocal(el.lat, el.lon);
+            if (typeof el.lat !== 'number' || typeof el.lon !== 'number') continue;
+            const p = geoToSceneLocal(el.lat, el.lon);
+            if (tags.natural === 'tree') {
               if (Math.abs(p.x) <= HALF_AREA && Math.abs(p.z) <= HALF_AREA) {
                 trees.push([Number(p.x.toFixed(1)), Number(p.z.toFixed(1))]);
               }
-            } else if ((tags.railway === 'station' || tags.railway === 'halt') && typeof el.lat === 'number') {
-              const p = geoToSceneLocal(el.lat, el.lon);
+            } else if (tags.railway === 'station' || tags.railway === 'halt') {
               if (Math.abs(p.x) <= HALF_AREA && Math.abs(p.z) <= HALF_AREA) {
                 stations.push({ x: Number(p.x.toFixed(1)), z: Number(p.z.toFixed(1)), name: tags.name || 'Estación de Valdestillas' });
               }
             }
+            maybePushOsmPoi(el, el.lat, el.lon, p.x, p.z, tags.railway ? 8.0 : 6.2);
             continue;
           }
 
@@ -1803,10 +2390,13 @@ out tags geom;`;
             const { area, cx, cz } = polygonAreaAndCentroid(poly);
             if (Math.abs(cx) > HALF_AREA + 40 || Math.abs(cz) > HALF_AREA + 40) continue;
             if (tags.building && Math.abs(area) >= 6) {
+              const h = parseBuildingHeight(tags);
+              const geoCenter = localToLatLon(cx, cz);
+              maybePushOsmPoi(el, geoCenter.lat, geoCenter.lon, cx, cz, h);
               buildings.push({
                 id: el.id,
                 pts: poly.map(p => [Number(p.x.toFixed(2)), Number(p.z.toFixed(2))]),
-                height: Number(parseBuildingHeight(tags).toFixed(2)),
+                height: Number(h.toFixed(2)),
                 name: tags.name || '',
                 building: tags.building || 'yes',
                 amenity: tags.amenity || '',
@@ -1835,13 +2425,17 @@ out tags geom;`;
             if (Math.abs(area) < 6) continue;
             if (Math.abs(cx) > HALF_AREA + 40 || Math.abs(cz) > HALF_AREA + 40) continue;
 
+            const h = parseBuildingHeight(tags);
+            const geoCenter = localToLatLon(cx, cz);
+            maybePushOsmPoi(el, geoCenter.lat, geoCenter.lon, cx, cz, h);
+
             if (tags.building === 'train_station') {
               stations.push({ x: Number(cx.toFixed(1)), z: Number(cz.toFixed(1)), name: tags.name || 'Estación de Valdestillas' });
             }
             buildings.push({
               id: el.id,
               pts: poly.map(p => [Number(p.x.toFixed(2)), Number(p.z.toFixed(2))]),
-              height: Number(parseBuildingHeight(tags).toFixed(2)),
+              height: Number(h.toFixed(2)),
               name: tags.name || '',
               building: tags.building || 'yes',
               amenity: tags.amenity || '',
@@ -1894,6 +2488,8 @@ out tags geom;`;
             if (poly.length >= 3) {
               const { area, cx, cz } = polygonAreaAndCentroid(poly);
               if (Math.abs(area) >= 25 && Math.abs(cx) <= HALF_AREA + 80 && Math.abs(cz) <= HALF_AREA + 80) {
+                const geoCenter = localToLatLon(cx, cz);
+                maybePushOsmPoi(el, geoCenter.lat, geoCenter.lon, cx, cz, 2.0);
                 greenAreas.push({
                   kind: (tags.landuse === 'forest' || tags.natural === 'wood') ? 'forest' : 'park',
                   name: tags.name || '',
@@ -1907,11 +2503,23 @@ out tags geom;`;
                 });
               }
             }
+          } else if (tags.name && (tags.amenity || tags.shop || tags.tourism || tags.historic || tags.leisure || tags.railway)) {
+            const poly = stripClosingVertex(localPts);
+            if (poly.length >= 3) {
+              const { cx, cz } = polygonAreaAndCentroid(poly);
+              const geoCenter = localToLatLon(cx, cz);
+              maybePushOsmPoi(el, geoCenter.lat, geoCenter.lon, cx, cz, 3.0);
+            } else {
+              const mid = localPts[Math.floor(localPts.length / 2)];
+              const geoCenter = localToLatLon(mid.x, mid.z);
+              maybePushOsmPoi(el, geoCenter.lat, geoCenter.lon, mid.x, mid.z, 3.0);
+            }
           }
         }
 
         return {
           version: 3,
+          schemaRev: 2,
           fetchedAt: new Date().toISOString(),
           center: [LAT_CENTER, LON_CENTER],
           buildings,
@@ -1921,7 +2529,8 @@ out tags geom;`;
           greenAreas,
           trees,
           waterPolys,
-          rivers
+          rivers,
+          osmPois
         };
       }
 
@@ -2031,7 +2640,8 @@ out tags geom;`;
           greenAreas: [],
           trees: [],
           waterPolys: [],
-          rivers: []
+          rivers: [],
+          osmPois: []
         };
       }
 
@@ -2040,7 +2650,7 @@ out tags geom;`;
           const raw = localStorage.getItem(CACHE_KEY);
           if (!raw) return null;
           const data = JSON.parse(raw);
-          if (!data || data.version !== 3 || !Array.isArray(data.roads)) {
+          if (!data || data.version !== 3 || data.schemaRev !== 2 || !Array.isArray(data.roads)) {
             return null;
           }
           return data;
@@ -3527,6 +4137,8 @@ out tags geom;`;
         sceneRefs.colliders = [];
         sceneRefs.labels = [];
         dom.labelsLayer.innerHTML = '';
+        sceneRefs.poiElements = [];
+        dom.poiPinsLayer.innerHTML = '';
       }
 
       function addFloatingLabel(text, x, y, z, kind = 'street') {
@@ -3540,6 +4152,358 @@ out tags geom;`;
           pos: new THREE.Vector3(x, y, z),
           el
         });
+      }
+
+      /* ══════════════════════════════════════════════════════════════════
+       *  7b. PUNTOS DE INTERÉS (CATÁLOGO CURADO + OPENSTREETMAP)
+       * ══════════════════════════════════════════════════════════════════ */
+      const POI_CATEGORIES = {
+        patrimonio: { icon: '🏛️', label: 'Patrimonio / Servicios' },
+        transporte: { icon: '🚂', label: 'Transporte' },
+        naturaleza: { icon: '🌲', label: 'Naturaleza' },
+        comercio: { icon: '☕', label: 'Hostelería / Comercio' }
+      };
+
+      /**
+       * Lista curada y editable de lugares emblemáticos de Valdestillas.
+       * Cada entrada garantiza coordenadas verificadas, altura aproximada del edificio/elemento
+       * y una descripción cultural útil aunque falten etiquetas en OpenStreetMap.
+       */
+      const PUNTOS_INTERES_CURADOS = [
+        {
+          id: 'curated-iglesia-milagro',
+          name: 'Iglesia de Nuestra Señora del Milagro',
+          shortName: 'Iglesia del Milagro',
+          lat: 41.4758365,
+          lon: -4.7713182,
+          buildingHeight: 28,
+          category: 'patrimonio',
+          categoryLabel: 'Patrimonio / Monumento',
+          isMajor: true,
+          desc: 'Templo parroquial histórico de ladrillo y piedra caliza con torre campanario, referente arquitectónico y espiritual del casco urbano.'
+        },
+        {
+          id: 'curated-ayuntamiento-plaza',
+          name: 'Ayuntamiento de Valdestillas / Plaza Mayor',
+          shortName: 'Plaza Mayor · Ayto.',
+          lat: 41.4755316,
+          lon: -4.7711942,
+          buildingHeight: 11,
+          category: 'patrimonio',
+          categoryLabel: 'Servicios / Centro neurálgico',
+          isMajor: true,
+          desc: 'Corazón social y administrativo de Valdestillas donde se alzan la casa consistorial, la fuente y la plaza tradicional de encuentro.'
+        },
+        {
+          id: 'curated-estacion-valdestillas',
+          name: 'Estación de Ferrocarril de Valdestillas',
+          shortName: 'Estación de Tren',
+          lat: 41.4887149,
+          lon: -4.7729458,
+          buildingHeight: 8,
+          category: 'transporte',
+          categoryLabel: 'Transporte',
+          isMajor: true,
+          desc: 'Histórica estación ferroviaria en la línea Madrid-Irún que conecta el municipio con Valladolid y Medina del Campo desde el siglo XIX.'
+        },
+        {
+          id: 'curated-puente-adaja',
+          name: 'Puente Histórico y Ribera del Río Adaja',
+          shortName: 'Puente y Río Adaja',
+          lat: 41.488948,
+          lon: -4.769536,
+          buildingHeight: 5,
+          category: 'naturaleza',
+          categoryLabel: 'Naturaleza / Ruta',
+          isMajor: true,
+          desc: 'Cruce sobre el cauce del río Adaja rodeado de fresnedas, choperas y sendas naturales junto al núcleo recreativo de la ribera.'
+        },
+        {
+          id: 'curated-polideportivo-piscinas',
+          name: 'Zona Polideportiva / Piscinas Municipales',
+          shortName: 'Polideportivo / Piscinas',
+          lat: 41.481809,
+          lon: -4.775711,
+          buildingHeight: 4.5,
+          category: 'naturaleza',
+          categoryLabel: 'Deporte y Ocio',
+          isMajor: true,
+          desc: 'Complejo deportivo municipal con piscinas de verano, pistas de pádel, tenis, campo de fútbol y áreas de recreo vecinal.'
+        },
+        {
+          id: 'curated-pinar-valdestillas',
+          name: 'Pinar de Valdestillas',
+          shortName: 'Pinar de Valdestillas',
+          lat: 41.481200,
+          lon: -4.763400,
+          buildingHeight: 7,
+          category: 'naturaleza',
+          categoryLabel: 'Entorno Natural',
+          isMajor: true,
+          desc: 'Masa forestal de pino piñonero característica de Tierra de Pinares que abraza el margen oriental del valle del río Adaja.'
+        }
+      ];
+
+      // Array combinado final de POIs activos en el mapa 3D (curados + OpenStreetMap)
+      let PUNTOS_INTERES = [];
+
+      function normalizePoiName(str) {
+        return String(str || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\b(de|del|la|el|los|las|san|santa|ntra|nuestra|senora|valdestillas|ayuntamiento|iglesia|estacion|plaza)\b/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function areSimilarPoiNames(nameA, nameB, catA, catB) {
+        const rawA = String(nameA || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const rawB = String(nameB || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        if (rawA === rawB || rawA.includes(rawB) || rawB.includes(rawA)) return true;
+        if (catA === 'transporte' && catB === 'transporte' && (rawA.includes('valdestillas') || rawB.includes('valdestillas'))) {
+          return true;
+        }
+        const tokA = normalizePoiName(nameA).split(' ').filter(t => t.length >= 3);
+        const tokB = normalizePoiName(nameB).split(' ').filter(t => t.length >= 3);
+        if (tokA.length === 0 || tokB.length === 0) return catA === catB;
+        return tokA.some(t => tokB.includes(t));
+      }
+
+      function classifyOsmPoi(raw) {
+        const am = (raw.amenity || '').toLowerCase();
+        const sh = (raw.shop || '').toLowerCase();
+        const to = (raw.tourism || '').toLowerCase();
+        const hi = (raw.historic || '').toLowerCase();
+        const le = (raw.leisure || '').toLowerCase();
+        const rw = (raw.railway || '').toLowerCase();
+        const bld = (raw.building || '').toLowerCase();
+
+        if (rw || bld === 'train_station' || am === 'bus_station' || am === 'fuel' || am === 'parking') {
+          return {
+            category: 'transporte',
+            categoryLabel: 'Transporte',
+            desc: 'Infraestructura de transporte y movilidad conectada con el núcleo urbano de Valdestillas.'
+          };
+        }
+        if (sh || ['bar', 'pub', 'cafe', 'restaurant', 'fast_food', 'ice_cream'].includes(am) || ['hotel', 'hostel', 'guest_house', 'apartment'].includes(to)) {
+          let label = 'Comercio local';
+          let desc = 'Establecimiento comercial y de atención vecinal en Valdestillas.';
+          if (['bar', 'pub', 'cafe', 'ice_cream'].includes(am)) {
+            label = 'Hostelería / Bar';
+            desc = 'Bar y cafetería local para el encuentro vecinal, desayunos y tapas.';
+          } else if (['restaurant', 'fast_food'].includes(am)) {
+            label = 'Restaurante';
+            desc = 'Restaurante de gastronomía castellana y regional en el municipio.';
+          } else if (['hotel', 'hostel', 'guest_house', 'apartment'].includes(to)) {
+            label = 'Alojamiento';
+            desc = 'Alojamiento turístico para visitantes de Tierra de Pinares y la ruta del Adaja.';
+          } else if (sh === 'bakery') {
+            label = 'Panadería / Alimentación';
+            desc = 'Panadería tradicional y despacho diario de productos artesanos.';
+          } else if (sh === 'supermarket' || sh === 'convenience') {
+            label = 'Supermercado';
+            desc = 'Tienda de alimentación y productos cotidianos para vecinos y visitantes.';
+          }
+          return { category: 'comercio', categoryLabel: label, desc };
+        }
+        if (le || ['picnic_site', 'viewpoint'].includes(to)) {
+          let label = 'Naturaleza / Parque';
+          let desc = 'Zona verde y espacio libre en el entorno urbano de Valdestillas.';
+          if (['sports_centre', 'swimming_pool', 'pitch', 'stadium'].includes(le)) {
+            label = 'Deporte y Ocio';
+            desc = 'Instalación deportiva y de ocio al aire libre del municipio.';
+          } else if (to === 'picnic_site') {
+            label = 'Área Recreativa';
+            desc = 'Área recreativa junto al entorno natural y forestal del río Adaja.';
+          }
+          return { category: 'naturaleza', categoryLabel: label, desc };
+        }
+
+        let label = hi ? 'Patrimonio / Monumento' : 'Servicios locales';
+        let desc = hi
+          ? 'Elemento histórico y cultural destacado de Valdestillas.'
+          : 'Equipamiento o servicio comunitario en el casco urbano de Valdestillas.';
+        if (am === 'pharmacy') {
+          label = 'Farmacia / Salud';
+          desc = 'Servicio farmacéutico y atención sanitaria de proximidad.';
+        } else if (am === 'doctors' || am === 'clinic') {
+          label = 'Centro de Salud';
+          desc = 'Consultorio de atención primaria para la población de Valdestillas.';
+        } else if (am === 'school' || am === 'kindergarten') {
+          label = 'Centro Educativo';
+          desc = 'Centro escolar y educativo público del municipio.';
+        } else if (am === 'place_of_worship') {
+          label = 'Patrimonio Religioso';
+          desc = 'Templo o ermita tradicional integrada en la historia local.';
+        } else if (am === 'social_facility') {
+          label = 'Servicios Sociales';
+          desc = 'Centro asistencial y de cuidado comunitario en Valdestillas.';
+        }
+        return { category: 'patrimonio', categoryLabel: label, desc };
+      }
+
+      function formatOsmMeta(raw) {
+        const bits = [];
+        if (raw.street) {
+          bits.push(raw.housenumber ? `${raw.street}, ${raw.housenumber}` : raw.street);
+        }
+        if (raw.openingHours) bits.push(`Horario: ${raw.openingHours}`);
+        if (raw.phone) bits.push(`Tel: ${raw.phone}`);
+        return bits.join(' · ');
+      }
+
+      function truncateShortName(name, maxLen = 24) {
+        const s = String(name || '').trim();
+        if (s.length <= maxLen) return s;
+        return s.slice(0, maxLen - 1).trimEnd() + '…';
+      }
+
+      function buildPuntosInteres(data) {
+        const result = [];
+
+        // 1. Añadir catálogo curado con coordenadas verificadas
+        for (const item of PUNTOS_INTERES_CURADOS) {
+          const p = geoToSceneLocal(item.lat, item.lon);
+          const anchorY = item.buildingHeight + 8;
+          result.push({
+            ...item,
+            x: Number(p.x.toFixed(2)),
+            z: Number(p.z.toFixed(2)),
+            anchorY,
+            pos: new THREE.Vector3(p.x, anchorY, p.z),
+            meta: '',
+            source: 'curated'
+          });
+        }
+
+        // 2. Combinar POIs reales descargados de OpenStreetMap (evitando duplicados < 35 m)
+        const rawCandidates = Array.isArray(data.osmPois) ? [...data.osmPois] : [];
+        if (rawCandidates.length === 0) {
+          for (const b of (data.buildings || [])) {
+            if (b.name && (b.amenity || b.historic)) {
+              const g = localToLatLon(b.cx, b.cz);
+              rawCandidates.push({
+                id: `b-${b.id}`,
+                name: b.name,
+                lat: g.lat,
+                lon: g.lon,
+                x: b.cx,
+                z: b.cz,
+                heightHint: b.height || 6.5,
+                amenity: b.amenity || '',
+                historic: b.historic || '',
+                building: b.building || ''
+              });
+            }
+          }
+          for (const s of (data.stations || [])) {
+            const g = localToLatLon(s.x, s.z);
+            rawCandidates.push({
+              id: `st-${s.name}`,
+              name: s.name,
+              lat: g.lat,
+              lon: g.lon,
+              x: s.x,
+              z: s.z,
+              heightHint: 8,
+              railway: 'station'
+            });
+          }
+          for (const ga of (data.greenAreas || [])) {
+            if (ga.name) {
+              const g = localToLatLon(ga.cx, ga.cz);
+              rawCandidates.push({
+                id: `ga-${ga.name}`,
+                name: ga.name,
+                lat: g.lat,
+                lon: g.lon,
+                x: ga.cx,
+                z: ga.cz,
+                heightHint: 2.5,
+                leisure: 'park'
+              });
+            }
+          }
+        }
+
+        for (const raw of rawCandidates) {
+          if (!raw.name) continue;
+          const info = classifyOsmPoi(raw);
+          const px = typeof raw.x === 'number' ? raw.x : geoToSceneLocal(raw.lat, raw.lon).x;
+          const pz = typeof raw.z === 'number' ? raw.z : geoToSceneLocal(raw.lat, raw.lon).z;
+          const meta = formatOsmMeta(raw);
+
+          // Deduplicación inteligente con el catálogo curado (< 35 m y nombre similar)
+          let duplicateOfCurated = false;
+          for (const cur of result) {
+            if (cur.source !== 'curated') continue;
+            const dist = Math.hypot(px - cur.x, pz - cur.z);
+            if (dist < 35 && areSimilarPoiNames(raw.name, cur.name, info.category, cur.category)) {
+              if (!cur.meta && meta) cur.meta = meta;
+              duplicateOfCurated = true;
+              break;
+            }
+          }
+          if (duplicateOfCurated) continue;
+
+          // Evitar también duplicados exactos entre nodos/edificios OSM muy próximos
+          const duplicateOsm = result.some(existing =>
+            existing.source === 'osm' &&
+            Math.hypot(px - existing.x, pz - existing.z) < 22 &&
+            areSimilarPoiNames(raw.name, existing.name, info.category, existing.category)
+          );
+          if (duplicateOsm) continue;
+
+          const bHeight = Math.max(2, Number(raw.heightHint || 6.5));
+          const anchorY = bHeight + 8;
+          result.push({
+            id: `osm-${raw.id}`,
+            name: raw.name,
+            shortName: truncateShortName(raw.name, 22),
+            lat: raw.lat,
+            lon: raw.lon,
+            x: Number(px.toFixed(2)),
+            z: Number(pz.toFixed(2)),
+            buildingHeight: bHeight,
+            anchorY,
+            pos: new THREE.Vector3(px, anchorY, pz),
+            category: info.category,
+            categoryLabel: info.categoryLabel,
+            isMajor: false,
+            desc: info.desc,
+            meta,
+            source: 'osm'
+          });
+        }
+
+        PUNTOS_INTERES = result;
+        renderPoiPinElements();
+      }
+
+      function renderPoiPinElements() {
+        dom.poiPinsLayer.innerHTML = '';
+        sceneRefs.poiElements = [];
+        for (const poi of PUNTOS_INTERES) {
+          const catInfo = POI_CATEGORIES[poi.category] || POI_CATEGORIES.patrimonio;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `poi-pin cat-${poi.category}${poi.isMajor ? ' is-major' : ''}`;
+          btn.dataset.poiId = poi.id;
+          btn.setAttribute('aria-label', `${poi.name} (${poi.categoryLabel})`);
+          btn.innerHTML = `<span class="poi-pin-icon" aria-hidden="true">${catInfo.icon}</span><span class="poi-pin-name"></span>`;
+          btn.querySelector('.poi-pin-name').textContent = poi.shortName || poi.name;
+
+          btn.addEventListener('pointerdown', (e) => e.stopPropagation());
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            selectPoi(poi);
+          });
+
+          dom.poiPinsLayer.appendChild(btn);
+          sceneRefs.poiElements.push({ poi, el: btn });
+        }
       }
 
       function buildCityFromOsm(data) {
@@ -3719,11 +4683,6 @@ out tags geom;`;
           riverMesh.receiveShadow = true;
           cityGroup.add(riverMesh);
           sceneRefs.riverMesh = riverMesh;
-          const rPts = data.rivers[0]?.pts;
-          if (rPts && rPts.length > 0) {
-            const midR = rPts[Math.floor(rPts.length * 0.45)];
-            addFloatingLabel('Río Adaja', midR[0], 6.5, midR[1], 'landmark');
-          }
         }
         const waterGeo = buildPolygonsFlatGeometry(data.waterPolys || [], 0.07);
         if (waterGeo) {
@@ -3755,7 +4714,6 @@ out tags geom;`;
           minZ: stFocus.z - 5, maxZ: stFocus.z + 5,
           height: 9
         });
-        addFloatingLabel(stFocus.name, stFocus.x, 12.5, stFocus.z, 'landmark');
 
         // Actualizar presets de cámara dinámicamente (2.100 x 2.100 m + estación + río Adaja)
         sceneRefs.landmarksPos.overview = {
@@ -3775,8 +4733,8 @@ out tags geom;`;
           ? data.rivers[0].pts[Math.floor(data.rivers[0].pts.length * 0.5)]
           : [280, 180];
         sceneRefs.landmarksPos.nature = {
-          pos: new THREE.Vector3(riverFocus[0] + 280, 112, riverFocus[1] + 260),
-          target: new THREE.Vector3(riverFocus[0] - 25, 4, riverFocus[1] - 15)
+          pos: new THREE.Vector3(riverFocus[0] + 150, 58, riverFocus[1] + 155),
+          target: new THREE.Vector3(riverFocus[0] - 12, 4, riverFocus[1] - 10)
         };
         sceneRefs.landmarksPos.station = {
           pos: new THREE.Vector3(stFocus.x - 48, 36, stFocus.z - 68),
@@ -3786,18 +4744,10 @@ out tags geom;`;
         // Arbolado dual de Tierra de Pinares + bosque de ribera del Adaja
         cityGroup.add(createCastilianTrees(sceneRefs.colliders, plazaPos, data));
 
-        // Etiquetas de parques con nombre (OSM)
-        if (Array.isArray(data.greenAreas)) {
-          for (const ga of data.greenAreas) {
-            if (ga.name) addFloatingLabel(ga.name, ga.cx, 5.2, ga.cz, 'street');
-          }
-        }
+        // Construir catálogo interactivo combinado PUNTOS_INTERES (curado + OSM)
+        buildPuntosInteres(data);
 
-        // Etiquetas flotantes (hitos + hasta 10 calles principales sin duplicados)
-        addFloatingLabel('Iglesia de Ntra. Sra. del Milagro', churchPos.x - 2, 37, churchPos.z, 'landmark');
-        addFloatingLabel('Ayuntamiento', townhallPos.x, 18.5, townhallPos.z, 'landmark');
-        addFloatingLabel('Plaza Mayor', plazaPos.x, 6.8, plazaPos.z, 'landmark');
-
+        // Etiquetas sutiles de calles principales (hasta 10 sin duplicados)
         const seenStreets = new Set(['plaza mayor']);
         let streetCount = 0;
         for (const r of data.roads) {
@@ -3820,6 +4770,9 @@ out tags geom;`;
         cameraMode: 'orbit',   // 'orbit' | 'walk' | 'fly'
         hour: 11.2,
         labelsEnabled: true,
+        poisVisible: true,
+        selectedPoiId: null,
+        poiTransition: null,   // { pos: Vector3, target: Vector3 }
         dockCollapsed: false,
         walkYaw: -0.35,
         walkPitch: 0.0,
@@ -3828,17 +4781,41 @@ out tags geom;`;
         joystickY: 0,
         flyUpPressed: false,
         flyDownPressed: false,
-        transition: null // { targetPos, targetLook }
+        tour: {
+          active: false,
+          stopIndex: 0,
+          phase: 'transition', // 'transition' | 'orbit'
+          elapsed: 0,
+          transitionDuration: 4.0,
+          orbitDuration: 7.0,
+          fromPos: new THREE.Vector3(),
+          fromTarget: new THREE.Vector3(),
+          orbitCenter: new THREE.Vector3(),
+          orbitOffset: new THREE.Vector3(),
+          orbitAngle: 0
+        }
       };
 
       const _vec3A = new THREE.Vector3();
       const _vec3B = new THREE.Vector3();
       const _projVec = new THREE.Vector3();
+      const _tourAxisY = new THREE.Vector3(0, 1, 0);
+
+      const SOLAR_SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+      const SOLAR_MOON_SVG = '<path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a7.5 7.5 0 1 0 11 11z"/>';
+      let lastSolarIsDay = true;
 
       function applySolarTime(hour) {
         state.hour = hour;
         dom.timeReadout.textContent = formatClock(hour);
         const s = evaluateSolarState(hour);
+
+        const isDayIcon = s.elevation > 0.01;
+        if (dom.solarIcon && isDayIcon !== lastSolarIsDay) {
+          lastSolarIsDay = isDayIcon;
+          dom.solarIcon.innerHTML = isDayIcon ? SOLAR_SUN_SVG : SOLAR_MOON_SVG;
+          dom.solarIcon.classList.toggle('is-night', !isDayIcon);
+        }
 
         sunLight.position.set(s.sunX, s.sunY, s.sunZ);
         sunLight.color.copy(s.sunColor);
@@ -3873,22 +4850,175 @@ out tags geom;`;
         requestRender();
       }
 
-      function flyToPreset(name) {
-        const preset = sceneRefs.landmarksPos[name];
-        if (!preset) return;
-        if (state.cameraMode !== 'orbit') setCameraMode('orbit');
+      /* ── Visita Guiada Cinematográfica (5 paradas) ─────────────────── */
+      function getTourStops() {
+        const lm = sceneRefs.landmarksPos;
+        return [
+          {
+            id: 'overview',
+            title: 'Vista Panorámica',
+            desc: 'Panorámica general del casco urbano rodeado por el pinar castellano y el valle del Adaja.',
+            pos: new THREE.Vector3(440, 315, 980),
+            target: new THREE.Vector3(10, 8, 70),
+            orbitSpeed: 0.055
+          },
+          {
+            id: 'plaza',
+            title: 'Plaza Mayor y Ayuntamiento',
+            desc: 'Corazón social y administrativo de Valdestillas, presidido por la casa consistorial y la plaza tradicional.',
+            pos: lm.plaza.pos.clone(),
+            target: lm.plaza.target.clone(),
+            orbitSpeed: 0.085
+          },
+          {
+            id: 'church',
+            title: 'Iglesia de Nuestra Señora del Milagro',
+            desc: 'Templo histórico de ladrillo y piedra con su torre campanario, referente arquitectónico del municipio.',
+            pos: lm.church.pos.clone(),
+            target: lm.church.target.clone(),
+            orbitSpeed: 0.08
+          },
+          {
+            id: 'station',
+            title: 'Estación de Ferrocarril',
+            desc: 'Histórica parada ferroviaria de la línea Madrid-Irún que conecta Valdestillas desde el siglo XIX.',
+            pos: lm.station.pos.clone(),
+            target: lm.station.target.clone(),
+            orbitSpeed: 0.075
+          },
+          {
+            id: 'nature',
+            title: 'Puente y Ribera del Río Adaja',
+            desc: 'Paso sobre el cauce del río Adaja y sus fresnedas y alamedas entre pinares de la meseta.',
+            pos: lm.nature.pos.clone(),
+            target: lm.nature.target.clone(),
+            orbitSpeed: 0.065
+          }
+        ];
+      }
 
-        dom.btnViewOverview.classList.toggle('active', name === 'overview');
-        dom.btnViewPlaza.classList.toggle('active', name === 'plaza');
-        dom.btnViewChurch.classList.toggle('active', name === 'church');
-        if (dom.btnViewNature) dom.btnViewNature.classList.toggle('active', name === 'nature');
-        if (dom.btnViewStation) dom.btnViewStation.classList.toggle('active', name === 'station');
+      function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+      }
 
-        state.transition = {
-          pos: preset.pos.clone(),
-          target: preset.target.clone()
-        };
+      function updateTourButtonUI() {
+        const active = state.tour.active;
+        dom.btnGuidedTour.classList.toggle('active', active);
+        dom.btnGuidedTour.setAttribute('aria-pressed', String(active));
+        dom.tourBtnLabel.textContent = active ? 'Detener' : 'Visita Guiada';
+        dom.tourBtnIcon.innerHTML = active
+          ? '<rect x="3.5" y="3.5" width="9" height="9" rx="1.4"/>'
+          : '<path d="M4 2.8v10.4L13 8 4 2.8z"/>';
+      }
+
+      function updateTourCardUI(stops, progressPct = 0) {
+        const stop = stops[state.tour.stopIndex];
+        if (!stop) return;
+        dom.tourStep.textContent = `${state.tour.stopIndex + 1} / ${stops.length}`;
+        dom.tourTitle.textContent = stop.title;
+        dom.tourDesc.textContent = stop.desc;
+        dom.tourProgressBar.style.width = `${Math.max(0, Math.min(100, progressPct)).toFixed(1)}%`;
+      }
+
+      function goToTourStop(index) {
+        const stops = getTourStops();
+        const total = stops.length;
+        state.tour.stopIndex = ((index % total) + total) % total;
+        state.tour.phase = 'transition';
+        state.tour.elapsed = 0;
+        state.tour.orbitAngle = 0;
+        state.tour.fromPos.copy(camera.position);
+        state.tour.fromTarget.copy(controls.target);
+        updateTourCardUI(stops, 0);
         requestRender();
+      }
+
+      function startGuidedTour(startIdx = 0) {
+        if (state.cameraMode !== 'orbit') {
+          const lookDir = _vec3A;
+          camera.getWorldDirection(lookDir);
+          controls.target.set(
+            camera.position.x + lookDir.x * 28,
+            Math.max(0, camera.position.y + lookDir.y * 18),
+            camera.position.z + lookDir.z * 28
+          );
+          setCameraMode('orbit', { keepTour: true });
+        }
+        if (document.pointerLockElement === renderer.domElement) {
+          try { document.exitPointerLock?.(); } catch {}
+        }
+        state.tour.active = true;
+        state.poiTransition = null;
+        controls.enabled = false;
+        dom.tourCard.classList.add('visible');
+        dom.poiPinsLayer.classList.add('tour-dimmed');
+        updateTourButtonUI();
+        goToTourStop(startIdx);
+      }
+
+      function stopGuidedTour({ keepControls = true } = {}) {
+        if (!state.tour.active) return;
+        state.tour.active = false;
+        dom.tourCard.classList.remove('visible');
+        dom.poiPinsLayer.classList.remove('tour-dimmed');
+        dom.tourProgressBar.style.width = '0%';
+        updateTourButtonUI();
+        if (keepControls && state.cameraMode === 'orbit') {
+          controls.enabled = true;
+          controls.update();
+        }
+        requestRender();
+      }
+
+      function updateGuidedTour(dt) {
+        if (!state.tour.active) return false;
+        const stops = getTourStops();
+        const stop = stops[state.tour.stopIndex];
+        if (!stop) return false;
+
+        const t = state.tour;
+        t.elapsed += dt;
+        const totalStopDuration = t.transitionDuration + t.orbitDuration;
+
+        if (t.phase === 'transition') {
+          const u = Math.min(1, t.elapsed / t.transitionDuration);
+          const e = easeInOutCubic(u);
+          camera.position.lerpVectors(t.fromPos, stop.pos, e);
+          const flightDist = t.fromPos.distanceTo(stop.pos);
+          if (flightDist > 45) {
+            camera.position.y += Math.sin(Math.PI * e) * Math.min(72, flightDist * 0.1);
+          }
+          controls.target.lerpVectors(t.fromTarget, stop.target, e);
+          camera.lookAt(controls.target);
+
+          updateTourCardUI(stops, (t.elapsed / totalStopDuration) * 100);
+
+          if (u >= 1) {
+            t.phase = 'orbit';
+            t.elapsed = 0;
+            t.orbitAngle = 0;
+            t.orbitCenter.copy(stop.target);
+            t.orbitOffset.copy(stop.pos).sub(stop.target);
+          }
+        } else {
+          const u = Math.min(1, t.elapsed / t.orbitDuration);
+          const rampIn = THREE.MathUtils.clamp(t.elapsed / 1.1, 0, 1);
+          const rampOut = THREE.MathUtils.clamp((t.orbitDuration - t.elapsed) / 0.8, 0, 1);
+          const speedScale = easeInOutCubic(rampIn) * easeInOutCubic(rampOut);
+          t.orbitAngle += stop.orbitSpeed * speedScale * dt;
+
+          _vec3B.copy(t.orbitOffset).applyAxisAngle(_tourAxisY, t.orbitAngle);
+          camera.position.copy(t.orbitCenter).add(_vec3B);
+          controls.target.copy(t.orbitCenter);
+          camera.lookAt(t.orbitCenter);
+
+          updateTourCardUI(stops, ((t.transitionDuration + t.elapsed) / totalStopDuration) * 100);
+
+          if (u >= 1) {
+            goToTourStop((t.stopIndex + 1) % stops.length);
+          }
+        }
+        return true;
       }
 
       const _lookEuler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -3920,9 +5050,13 @@ out tags geom;`;
         } catch {}
       }
 
-      function setCameraMode(mode) {
+      function setCameraMode(mode, opts = {}) {
+        if (state.tour.active && !opts.keepTour) {
+          stopGuidedTour({ keepControls: false });
+        }
+
         state.cameraMode = mode;
-        state.transition = null;
+        state.poiTransition = null;
         state.keys.clear();
         state.joystickX = 0;
         state.joystickY = 0;
@@ -3942,7 +5076,6 @@ out tags geom;`;
         dom.btnCamFly.classList.toggle('active', mode === 'fly');
         dom.btnCamFly.setAttribute('aria-pressed', String(mode === 'fly'));
 
-        dom.orbitPresetsGroup.style.display = mode === 'orbit' ? 'flex' : 'none';
         dom.joystick.classList.toggle('visible', mode === 'walk');
         dom.flyControls.classList.toggle('visible', mode === 'fly');
 
@@ -3950,20 +5083,22 @@ out tags geom;`;
           if (document.pointerLockElement === renderer.domElement) {
             try { document.exitPointerLock?.(); } catch {}
           }
-          controls.enabled = true;
+          controls.enabled = !state.tour.active;
           dom.modeHint.classList.remove('visible');
-          const lookDir = _vec3A;
-          camera.getWorldDirection(lookDir);
-          const targetDist = 28;
-          if (camera.position.y < 14) {
-            camera.position.y = 32;
+          if (!state.tour.active) {
+            const lookDir = _vec3A;
+            camera.getWorldDirection(lookDir);
+            const targetDist = 28;
+            if (camera.position.y < 14) {
+              camera.position.y = 32;
+            }
+            controls.target.set(
+              camera.position.x + lookDir.x * targetDist,
+              Math.max(0, Math.min(camera.position.y - 0.5, camera.position.y + lookDir.y * targetDist * 0.6)),
+              camera.position.z + lookDir.z * targetDist
+            );
+            controls.update();
           }
-          controls.target.set(
-            camera.position.x + lookDir.x * targetDist,
-            Math.max(0, Math.min(camera.position.y - 0.5, camera.position.y + lookDir.y * targetDist * 0.6)),
-            camera.position.z + lookDir.z * targetDist
-          );
-          controls.update();
         } else if (mode === 'walk') {
           controls.enabled = false;
           // Posicionar en zona despejada de la Plaza Mayor mirando hacia la fuente, Ayuntamiento e Iglesia
@@ -4076,6 +5211,151 @@ out tags geom;`;
         return true;
       }
 
+      function closePoiCard() {
+        state.selectedPoiId = null;
+        dom.poiCard.classList.remove('visible');
+        for (const item of sceneRefs.poiElements || []) {
+          item.el.classList.remove('selected');
+        }
+        requestRender();
+      }
+
+      function selectPoi(poi) {
+        if (!poi) return;
+        if (state.tour.active) {
+          stopGuidedTour();
+        }
+        state.selectedPoiId = poi.id;
+        for (const item of sceneRefs.poiElements || []) {
+          item.el.classList.toggle('selected', item.poi.id === poi.id);
+        }
+
+        const catInfo = POI_CATEGORIES[poi.category] || POI_CATEGORIES.patrimonio;
+        dom.poiCardCat.textContent = `${catInfo.icon} ${poi.categoryLabel || catInfo.label}`;
+        dom.poiCardTitle.textContent = poi.name;
+        dom.poiCardDesc.textContent = poi.desc || '';
+        dom.poiCardMeta.textContent = poi.meta || '';
+        dom.poiCardMaps.href = `https://www.google.com/maps/search/?api=1&query=${poi.lat},${poi.lon}`;
+        dom.poiCard.classList.add('visible');
+
+        // Encuadre suave hacia el POI si el usuario está en modo Aérea
+        if (state.cameraMode === 'orbit') {
+          const target = new THREE.Vector3(poi.x, Math.max(2, (poi.buildingHeight || 6) * 0.45), poi.z);
+          const dir = _vec3A.copy(camera.position).sub(controls.target);
+          dir.y = 0;
+          if (dir.lengthSq() < 0.01) dir.set(0.6, 0, 0.8);
+          dir.normalize();
+          const distHoriz = poi.isMajor ? 68 : 48;
+          const camY = Math.max(24, (poi.buildingHeight || 6) + (poi.isMajor ? 26 : 20));
+          const pos = new THREE.Vector3(
+            target.x + dir.x * distHoriz,
+            camY,
+            target.z + dir.z * distHoriz
+          );
+          state.poiTransition = { pos, target };
+        }
+        requestRender();
+      }
+
+      function setPoisVisible(visible) {
+        state.poisVisible = Boolean(visible);
+        dom.poiPinsLayer.classList.toggle('hidden', !state.poisVisible);
+        dom.btnTogglePois.classList.toggle('active', state.poisVisible);
+        dom.btnTogglePois.setAttribute('aria-pressed', String(state.poisVisible));
+        requestRender();
+      }
+
+      const _camForward = new THREE.Vector3();
+
+      // Proyectar POIs 3D -> 2D con filtrado por zoom (LOD) y anti-solapamiento
+      function updatePoiPins() {
+        const items = sceneRefs.poiElements || [];
+        if (!state.poisVisible || items.length === 0) {
+          sceneRefs.visiblePoiCount = 0;
+          return;
+        }
+        dom.poiPinsLayer.classList.toggle('tour-dimmed', state.tour.active);
+
+        const width = window.innerWidth;
+        const height = window.innerHeight;
+        camera.getWorldDirection(_camForward);
+
+        // Prioridad: seleccionado > hitos principales > comercios/servicios locales
+        const ordered = [...items].sort((a, b) => {
+          const aSel = a.poi.id === state.selectedPoiId ? 2 : (a.poi.isMajor ? 1 : 0);
+          const bSel = b.poi.id === state.selectedPoiId ? 2 : (b.poi.isMajor ? 1 : 0);
+          return bSel - aSel;
+        });
+
+        const camAlt = camera.position.y;
+        const isOverviewZoom = state.cameraMode === 'orbit' && camAlt > 225;
+        const placedBoxes = [];
+        let visibleCount = 0;
+
+        for (let i = 0; i < ordered.length; i++) {
+          const { poi, el } = ordered[i];
+          const isSelected = poi.id === state.selectedPoiId;
+
+          // Detrás de la cámara
+          const dot = _vec3A.copy(poi.pos).sub(camera.position).dot(_camForward);
+          if (dot <= 0) {
+            el.style.display = 'none';
+            continue;
+          }
+
+          const dist = camera.position.distanceTo(poi.pos);
+          if (!isSelected && !poi.isMajor) {
+            if (isOverviewZoom || dist > (state.cameraMode === 'walk' ? 280 : 480)) {
+              el.style.display = 'none';
+              continue;
+            }
+          }
+
+          _projVec.copy(poi.pos).project(camera);
+          if (_projVec.z < -1 || _projVec.z > 1) {
+            el.style.display = 'none';
+            continue;
+          }
+
+          const sx = (_projVec.x * 0.5 + 0.5) * width;
+          const sy = (-_projVec.y * 0.5 + 0.5) * height;
+          if (sx < 34 || sx > width - 34 || sy < 72 || sy > height - 96) {
+            el.style.display = 'none';
+            continue;
+          }
+
+          // Anti-solapamiento de píldoras en pantalla
+          const estW = Math.min(205, 36 + (poi.shortName || poi.name).length * 6.8);
+          const estH = 30;
+          const box = {
+            left: sx - estW * 0.5 - 6,
+            right: sx + estW * 0.5 + 6,
+            top: sy - estH - 6,
+            bottom: sy + 6
+          };
+          if (!isSelected) {
+            let collides = false;
+            for (let j = 0; j < placedBoxes.length; j++) {
+              const b = placedBoxes[j];
+              if (box.left < b.right && box.right > b.left && box.top < b.bottom && box.bottom > b.top) {
+                collides = true;
+                break;
+              }
+            }
+            if (collides) {
+              el.style.display = 'none';
+              continue;
+            }
+          }
+
+          placedBoxes.push(box);
+          visibleCount++;
+          el.style.display = 'inline-flex';
+          el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        }
+        sceneRefs.visiblePoiCount = visibleCount;
+      }
+
       // Actualizar etiquetas flotantes 2D proyectadas desde el mundo 3D (con anticolisión)
       function updateLabels() {
         if (!state.labelsEnabled || sceneRefs.labels.length === 0) return;
@@ -4086,7 +5366,7 @@ out tags geom;`;
           const item = sceneRefs.labels[i];
           _projVec.copy(item.pos).project(camera);
           const dist = camera.position.distanceTo(item.pos);
-          const visible = _projVec.z >= -1 && _projVec.z <= 1 && dist < (item.kind === 'landmark' ? 2600 : 520);
+          const visible = _projVec.z >= -1 && _projVec.z <= 1 && dist < (item.kind === 'landmark' ? 2600 : 420);
           if (!visible) {
             item.el.style.display = 'none';
             continue;
@@ -4153,22 +5433,22 @@ out tags geom;`;
 
           let needsMoreFrames = false;
 
-          // Transición suave exponencial entre vistas rápidas
-          if (state.transition && state.cameraMode === 'orbit') {
-            const k = 1 - Math.exp(-5.5 * dt);
-            camera.position.lerp(state.transition.pos, k);
-            controls.target.lerp(state.transition.target, k);
-            if (camera.position.distanceTo(state.transition.pos) < 0.8 &&
-                controls.target.distanceTo(state.transition.target) < 0.4) {
-              camera.position.copy(state.transition.pos);
-              controls.target.copy(state.transition.target);
-              state.transition = null;
+          if (state.tour.active) {
+            if (updateGuidedTour(dt)) needsMoreFrames = true;
+          } else if (state.poiTransition && state.cameraMode === 'orbit') {
+            const k = 1 - Math.exp(-5.0 * dt);
+            camera.position.lerp(state.poiTransition.pos, k);
+            controls.target.lerp(state.poiTransition.target, k);
+            if (camera.position.distanceTo(state.poiTransition.pos) < 0.7 &&
+                controls.target.distanceTo(state.poiTransition.target) < 0.4) {
+              camera.position.copy(state.poiTransition.pos);
+              controls.target.copy(state.poiTransition.target);
+              state.poiTransition = null;
             } else {
               needsMoreFrames = true;
             }
-          }
-
-          if (state.cameraMode === 'orbit') {
+            controls.update();
+          } else if (state.cameraMode === 'orbit') {
             const changed = controls.update();
             if (changed && !isSoftwareGl) needsMoreFrames = true;
           } else {
@@ -4177,6 +5457,7 @@ out tags geom;`;
 
           renderer.render(scene, camera);
           updateLabels();
+          updatePoiPins();
 
           const done = () => {
             renderBusy = false;
@@ -4189,8 +5470,7 @@ out tags geom;`;
 
       controls.addEventListener('change', requestRender);
       controls.addEventListener('start', () => {
-        // Cancelar vuelo automático cuando el usuario mueve manualmente la cámara
-        state.transition = null;
+        state.poiTransition = null;
       });
 
       /* ══════════════════════════════════════════════════════════════════
@@ -4200,29 +5480,32 @@ out tags geom;`;
       dom.btnCamWalk.addEventListener('click', () => setCameraMode('walk'));
       dom.btnCamFly.addEventListener('click', () => setCameraMode('fly'));
 
-      dom.btnViewOverview.addEventListener('click', () => flyToPreset('overview'));
-      dom.btnViewPlaza.addEventListener('click', () => flyToPreset('plaza'));
-      dom.btnViewChurch.addEventListener('click', () => flyToPreset('church'));
-      if (dom.btnViewNature) dom.btnViewNature.addEventListener('click', () => flyToPreset('nature'));
-      if (dom.btnViewStation) dom.btnViewStation.addEventListener('click', () => flyToPreset('station'));
+      dom.btnGuidedTour.addEventListener('click', () => {
+        if (state.tour.active) stopGuidedTour();
+        else startGuidedTour(0);
+      });
+      dom.btnTourPrev.addEventListener('click', () => {
+        if (!state.tour.active) startGuidedTour(0);
+        else goToTourStop(state.tour.stopIndex - 1);
+      });
+      dom.btnTourNext.addEventListener('click', () => {
+        if (!state.tour.active) startGuidedTour(0);
+        else goToTourStop(state.tour.stopIndex + 1);
+      });
+      dom.btnTourExit.addEventListener('click', () => stopGuidedTour());
+
+      dom.btnTogglePois.addEventListener('click', () => setPoisVisible(!state.poisVisible));
+      dom.btnPoiClose.addEventListener('click', closePoiCard);
 
       dom.solarSlider.addEventListener('input', (e) => {
         applySolarTime(parseFloat(e.target.value));
-      });
-
-      dom.btnToggleLabels.addEventListener('click', () => {
-        state.labelsEnabled = !state.labelsEnabled;
-        dom.btnToggleLabels.classList.toggle('active', state.labelsEnabled);
-        dom.btnToggleLabels.setAttribute('aria-pressed', String(state.labelsEnabled));
-        dom.labelsLayer.classList.toggle('hidden', !state.labelsEnabled);
-        requestRender();
       });
 
       function toggleDock() {
         state.dockCollapsed = !state.dockCollapsed;
         dom.dockWrapper.classList.toggle('collapsed', state.dockCollapsed);
         dom.btnDockToggle.setAttribute('aria-expanded', String(!state.dockCollapsed));
-        dom.btnDockToggle.textContent = state.dockCollapsed ? '▴ Mostrar controles' : '▾ Ocultar controles';
+        dom.btnDockToggle.textContent = state.dockCollapsed ? '▴ Mostrar' : '▾ Ocultar';
       }
       dom.btnDockToggle.addEventListener('click', toggleDock);
 
@@ -4244,20 +5527,45 @@ out tags geom;`;
         }
       });
 
+      // Interrupción inteligente de la visita guiada ante interacción manual en el lienzo
+      renderer.domElement.addEventListener('pointerdown', () => {
+        if (state.tour.active) stopGuidedTour();
+      }, { capture: true });
+      renderer.domElement.addEventListener('wheel', () => {
+        if (state.tour.active) stopGuidedTour();
+      }, { capture: true, passive: true });
+
       // Teclado global (WASD, flechas, espacio, Mayús, Q/E, H, Escape)
       const PREVENT_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space']);
+      const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
       window.addEventListener('keydown', (e) => {
         const tag = e.target?.tagName;
         if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return;
         if (PREVENT_KEYS.has(e.code)) e.preventDefault();
 
-        if (e.code === 'Escape' && dom.infoModal.classList.contains('open')) {
-          dom.infoModal.classList.remove('open');
-          return;
+        if (e.code === 'Escape') {
+          if (document.pointerLockElement === renderer.domElement) {
+            try { document.exitPointerLock?.(); } catch {}
+          }
+          if (dom.infoModal.classList.contains('open')) {
+            dom.infoModal.classList.remove('open');
+            return;
+          }
+          if (state.selectedPoiId) {
+            closePoiCard();
+            return;
+          }
+          if (state.tour.active) {
+            stopGuidedTour();
+            return;
+          }
         }
         if (e.code === 'KeyH') {
           toggleDock();
           return;
+        }
+        if (state.tour.active && MOVE_KEYS.has(e.code)) {
+          stopGuidedTour();
         }
         state.keys.add(e.code);
         if (e.key && e.key.length === 1) state.keys.add(e.key.toLowerCase());
@@ -4491,13 +5799,11 @@ out tags geom;`;
         loadPnoaOrthoTexture(bounds, data.roads);
 
         applySolarTime(state.hour);
-        flyToPreset('overview');
         // Colocar cámara directamente en la vista general inicial
         const ov = sceneRefs.landmarksPos.overview;
         camera.position.copy(ov.pos);
         controls.target.copy(ov.target);
         controls.update();
-        state.transition = null;
 
         if (!isSoftwareGl) {
           renderer.compile(scene, camera);
@@ -4515,6 +5821,13 @@ out tags geom;`;
       window.__valdestillasDebug = () => ({
         mode: state.cameraMode,
         controlsEnabled: controls.enabled,
+        tourActive: state.tour.active,
+        tourStop: state.tour.stopIndex,
+        tourPhase: state.tour.phase,
+        poisVisible: state.poisVisible,
+        poiCount: PUNTOS_INTERES.length,
+        visiblePoiCount: sceneRefs.visiblePoiCount || 0,
+        selectedPoi: state.selectedPoiId,
         pos: [+camera.position.x.toFixed(3), +camera.position.y.toFixed(3), +camera.position.z.toFixed(3)],
         target: [+controls.target.x.toFixed(3), +controls.target.y.toFixed(3), +controls.target.z.toFixed(3)],
         yaw: +state.walkYaw.toFixed(4),

@@ -75,7 +75,9 @@ test('index.html contains required Open Graph metadata, importmap, cache key and
   assert.match(html, /BufferGeometryUtils/);
   assert.match(html, /Datos cartográficos © OpenStreetMap contributors \(ODbL\), referencia Catastral \(Dirección General del Catastro, información transformada\) y Ortofoto PNOA cedida por © Instituto Geográfico Nacional \(CC BY 4\.0\)\./);
   assert.match(html, /const CATASTRO_PARTS = \[\[/, 'Real transformed Cadastre BuildingPart geometry must be embedded');
-  assert.ok(!html.includes('backdrop-filter'), 'Must not use backdrop-filter over WebGL canvas');
+  assert.ok(html.includes('backdrop-filter: blur(10px)'), 'Dock must use translucent backdrop-filter: blur(10px)');
+  assert.match(html, /Entre pinares y el río Adaja · Valladolid/);
+  assert.match(html, /id="tour-card"/);
   assert.ok(!html.includes('http://'), 'All external URLs must strictly use HTTPS');
 });
 
