@@ -1075,7 +1075,7 @@
         height: 16px;
       }
 
-      /* ─── Modal de Información y Ajustes ─── */
+      /* ─── Modal de Información: guía visual con 3 pestañas ─── */
       #info-modal {
         position: fixed;
         inset: 0;
@@ -1092,11 +1092,14 @@
       }
 
       .modal-card {
-        width: min(520px, 100%);
-        max-height: min(92vh, 780px);
-        overflow-y: auto;
-        padding: 22px 24px 20px;
-        border-radius: 16px;
+        width: min(560px, 100%);
+        max-height: min(92vh, 820px);
+        max-height: min(92dvh, 820px);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: 0;
+        border-radius: 20px;
         background: #faf9f6;
         color: var(--ink);
         border: 1px solid rgba(24, 28, 33, 0.12);
@@ -1105,10 +1108,11 @@
 
       .modal-header {
         display: flex;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 12px;
-        margin-bottom: 16px;
+        padding: 16px 18px 10px 20px;
+        flex-shrink: 0;
       }
 
       .modal-header h2 {
@@ -1117,61 +1121,326 @@
         font-size: 20px;
         font-weight: 700;
         letter-spacing: -0.02em;
+        line-height: 1.15;
+      }
+
+      .modal-subtitle {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--ink-muted);
       }
 
       .modal-close {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 36px;
-        height: 36px;
-        border-radius: 8px;
+        width: 42px;
+        height: 42px;
+        border-radius: 50%;
         border: 1px solid var(--border-subtle);
-        background: transparent;
+        background: rgba(24, 28, 33, 0.05);
         color: var(--ink);
-        font-size: 18px;
+        font-size: 17px;
+        line-height: 1;
         cursor: pointer;
         flex-shrink: 0;
+        touch-action: manipulation;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
       }
 
       .modal-close:hover {
+        background: rgba(24, 28, 33, 0.1);
+        border-color: rgba(24, 28, 33, 0.22);
+      }
+
+      .modal-close:active {
+        transform: scale(0.94);
+      }
+
+      /* Pestañas superiores tipo segmentado */
+      .info-tabs {
+        display: flex;
+        gap: 4px;
+        margin: 0 18px;
+        padding: 4px;
+        border-radius: 13px;
         background: rgba(24, 28, 33, 0.06);
+        flex-shrink: 0;
       }
 
-      .modal-section {
-        padding-top: 11px;
-        margin-top: 11px;
-        border-top: 1px solid rgba(24, 28, 33, 0.08);
-      }
-
-      .modal-section h3 {
-        margin: 0 0 8px;
-        font-family: var(--font-display);
-        font-size: 13.5px;
+      .info-tab {
+        appearance: none;
+        flex: 1 1 0;
+        padding: 9px 8px;
+        border: none;
+        border-radius: 10px;
+        background: transparent;
+        color: var(--ink-muted);
+        font-family: var(--font-body);
+        font-size: 13px;
         font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+        cursor: pointer;
+        touch-action: manipulation;
+        transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+      }
+
+      .info-tab:hover {
         color: var(--ink);
       }
 
-      .modal-section p,
-      .modal-section li {
-        margin: 0 0 6px;
-        font-size: 13.5px;
-        line-height: 1.55;
+      .info-tab.active {
+        background: #ffffff;
+        color: var(--accent-hover);
+        box-shadow: 0 2px 8px rgba(15, 20, 26, 0.12);
+      }
+
+      .info-panels {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        padding: 15px 20px 20px;
+      }
+
+      .info-panel {
+        display: none;
+      }
+
+      .info-panel.active {
+        display: block;
+      }
+
+      .info-panel-title {
+        margin: 0 0 11px;
+        font-family: var(--font-display);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .feature-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .feature-card {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(24, 28, 33, 0.08);
+        box-shadow: 0 2px 8px rgba(15, 20, 26, 0.04);
+      }
+
+      .feature-icon {
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        border-radius: 12px;
+        font-size: 22px;
+        line-height: 1;
+        background: rgba(169, 71, 40, 0.1);
+      }
+
+      .feature-icon.icon-explore {
+        background: rgba(47, 122, 184, 0.12);
+      }
+
+      .feature-icon.icon-sound {
+        background: rgba(45, 105, 60, 0.12);
+      }
+
+      .feature-icon.icon-light {
+        background: rgba(214, 150, 32, 0.16);
+      }
+
+      .feature-card h4 {
+        margin: 1px 0 3px;
+        font-family: var(--font-display);
+        font-size: 14.5px;
+        font-weight: 700;
+        line-height: 1.25;
+        color: var(--ink);
+      }
+
+      .feature-card p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.46;
         color: var(--ink-muted);
       }
 
-      .modal-section ul {
+      /* Caja destacada de novedades (editable en NOVEDADES_RECIENTES) */
+      .latest-box {
+        margin-top: 13px;
+        padding: 11px 13px 12px;
+        border-radius: 14px;
+        background: linear-gradient(135deg, rgba(169, 71, 40, 0.09), rgba(226, 182, 79, 0.14));
+        border: 1px solid rgba(169, 71, 40, 0.2);
+      }
+
+      .latest-box h3 {
+        margin: 0 0 6px;
+        font-family: var(--font-display);
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--accent-hover);
+      }
+
+      .latest-list {
         margin: 0;
-        padding-left: 18px;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .latest-list li {
+        position: relative;
+        padding-left: 14px;
+        font-size: 12.5px;
+        line-height: 1.4;
+        color: var(--ink-muted);
+      }
+
+      .latest-list li::before {
+        content: '•';
+        position: absolute;
+        left: 2px;
+        color: var(--accent);
+        font-weight: 700;
+      }
+
+      /* Pestaña Cómo moverse */
+      .move-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+
+      .move-card {
+        padding: 11px 13px 12px;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(24, 28, 33, 0.08);
+        box-shadow: 0 2px 8px rgba(15, 20, 26, 0.04);
+      }
+
+      .move-card-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 7px;
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .move-icon {
+        font-size: 19px;
+        line-height: 1;
+      }
+
+      .move-list {
+        margin: 0;
+        padding: 0 0 0 18px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .move-list li {
+        font-size: 13px;
+        line-height: 1.48;
+        color: var(--ink-muted);
+      }
+
+      .move-list strong {
+        color: var(--ink);
+      }
+
+      .move-list kbd {
+        display: inline-block;
+        min-width: 20px;
+        padding: 1px 5px;
+        border-radius: 5px;
+        border: 1px solid rgba(24, 28, 33, 0.18);
+        border-bottom-width: 2px;
+        background: #ffffff;
+        font-family: var(--font-mono);
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--ink);
+        text-align: center;
+      }
+
+      /* Pestaña Datos y Créditos */
+      .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+        margin-bottom: 11px;
+      }
+
+      .stat-card {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        padding: 10px 10px 11px;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.82);
+        border: 1px solid rgba(24, 28, 33, 0.08);
+        box-shadow: 0 2px 8px rgba(15, 20, 26, 0.04);
+      }
+
+      .stat-card strong {
+        font-family: var(--font-display);
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.15;
+        color: var(--accent-hover);
+      }
+
+      .stat-card span {
+        font-size: 11.5px;
+        line-height: 1.3;
+        color: var(--ink-muted);
+      }
+
+      .info-text {
+        margin: 0 0 12px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--ink-muted);
+      }
+
+      .info-subtitle {
+        margin: 0 0 6px;
+        font-family: var(--font-display);
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--ink);
       }
 
       .attribution-box {
-        padding: 12px 14px;
-        border-radius: 10px;
-        background: rgba(24, 28, 33, 0.04);
-        border: 1px solid rgba(24, 28, 33, 0.08);
+        padding: 11px 13px;
+        border-radius: 12px;
+        background: rgba(24, 28, 33, 0.045);
+        border: 1px solid rgba(24, 28, 33, 0.09);
         font-size: 12.5px;
-        line-height: 1.55;
+        line-height: 1.52;
         color: var(--ink);
       }
 
@@ -1181,7 +1450,7 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        margin-top: 14px;
+        margin-top: 13px;
         padding-top: 12px;
         border-top: 1px solid rgba(24, 28, 33, 0.08);
       }
@@ -1210,6 +1479,70 @@
         background: var(--accent);
         color: #ffffff;
         border-color: var(--accent);
+      }
+
+      @media (max-width: 560px) {
+        #info-modal {
+          padding: 10px;
+        }
+        .modal-card {
+          max-height: calc(100vh - 20px);
+          max-height: calc(100dvh - 20px);
+          border-radius: 18px;
+        }
+        .modal-header {
+          padding: 13px 12px 9px 15px;
+        }
+        .modal-header h2 {
+          font-size: 18px;
+        }
+        .modal-subtitle {
+          font-size: 11.5px;
+        }
+        .modal-close {
+          width: 46px;
+          height: 46px;
+          font-size: 19px;
+        }
+        .info-tabs {
+          margin: 0 12px;
+          gap: 3px;
+          padding: 3px;
+        }
+        .info-tab {
+          padding: 9px 4px;
+          font-size: 12.5px;
+        }
+        .info-panels {
+          padding: 13px 14px 16px;
+        }
+        .info-panel-title {
+          font-size: 17.5px;
+          margin-bottom: 9px;
+        }
+        .feature-card {
+          padding: 9px 10px;
+          gap: 10px;
+        }
+        .feature-icon {
+          width: 38px;
+          height: 38px;
+          font-size: 20px;
+        }
+        .feature-card h4 {
+          font-size: 14px;
+        }
+        .feature-card p,
+        .move-list li,
+        .info-text {
+          font-size: 12.5px;
+        }
+        .stats-grid {
+          grid-template-columns: 1fr 1fr;
+        }
+        .stat-card:first-child {
+          grid-column: 1 / -1;
+        }
       }
 
       .webgl-error {
@@ -1817,42 +2150,119 @@
       </div>
     </div>
 
-    <!-- Modal de información, manejo y atribución -->
+    <!-- Modal de información: guía cercana con 3 pestañas -->
     <div id="info-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title">
       <div class="modal-card">
         <div class="modal-header">
-          <h2 id="info-modal-title">Valdestillas 3D — Guía y créditos</h2>
-          <button id="btn-info-close" class="modal-close" type="button" aria-label="Cerrar ventana de información">×</button>
-        </div>
-
-        <div class="modal-section" style="margin-top:0;padding-top:0;border-top:none;">
-          <h3>Modos de navegación</h3>
-          <ul>
-            <li><strong>Aérea:</strong> Arrastra para rotar, rueda o pellizco para acercar y botón derecho para desplazar.</li>
-            <li><strong>Visita Guiada:</strong> Recorrido automático por los 5 lugares clave de Valdestillas con saltos manuales (<code>&lt;</code> / <code>&gt;</code>) e interrupción instantánea al interactuar.</li>
-            <li><strong>Paseo (1,70 m):</strong> Muévete con <code>WASD</code> o flechas (mantén <code>Mayús</code> para correr) y arrastra para mirar. En móvil o tablet usa el joystick virtual y desliza por la mitad derecha.</li>
-            <li><strong>Vuelo libre:</strong> Desplázate por el espacio con <code>WASD</code> y cambia de altitud con <code>Q</code> (bajar) / <code>E</code> (subir) o los botones flotantes.</li>
-            <li><strong>Atajo:</strong> Pulsa <code>H</code> para ocultar o mostrar el panel inferior de controles.</li>
-          </ul>
-        </div>
-
-        <div class="modal-section">
-          <h3>Ortofoto e iluminación solar</h3>
-          <p>
-            El terreno muestra siempre la <strong>Ortofoto Real</strong> oficial (servicio WMS PNOA 1.3.0 del IGN). El control solar recorre las 24 horas con sombras suaves y encendido nocturno en farolas, vidrieras y ventanas.
-          </p>
-        </div>
-
-        <div class="modal-section">
-          <h3>Atribución legal</h3>
-          <div class="attribution-box">
-            Datos cartográficos © OpenStreetMap contributors (ODbL), referencia Catastral (Dirección General del Catastro, información transformada) y Ortofoto PNOA cedida por © Instituto Geográfico Nacional (CC BY 4.0).
+          <div>
+            <h2 id="info-modal-title">Valdestillas 3D</h2>
+            <p class="modal-subtitle">Tu guía para disfrutar del pueblo</p>
           </div>
+          <button id="btn-info-close" class="modal-close" type="button" aria-label="Cerrar ventana de información">✕</button>
         </div>
 
-        <div class="modal-footer">
-          <span id="cache-status" class="cache-status">Origen: pendiente</span>
-          <button id="btn-clear-cache" class="btn-danger-outline" type="button">Actualizar datos OSM</button>
+        <div class="info-tabs" role="tablist" aria-label="Secciones de la guía">
+          <button id="info-tab-discover" class="info-tab active" type="button" role="tab" aria-selected="true" aria-controls="info-panel-discover" data-info-tab="discover">✨ Descubre</button>
+          <button id="info-tab-move" class="info-tab" type="button" role="tab" aria-selected="false" aria-controls="info-panel-move" data-info-tab="move">🧭 Cómo moverse</button>
+          <button id="info-tab-data" class="info-tab" type="button" role="tab" aria-selected="false" aria-controls="info-panel-data" data-info-tab="data">📜 Datos y Créditos</button>
+        </div>
+
+        <div class="info-panels">
+          <!-- Pestaña 1 (por defecto): Descubre -->
+          <section id="info-panel-discover" class="info-panel active" role="tabpanel" aria-labelledby="info-tab-discover">
+            <h3 class="info-panel-title">✨ Descubre Valdestillas</h3>
+            <div class="feature-list">
+              <div class="feature-card">
+                <span class="feature-icon" aria-hidden="true">🎬</span>
+                <div>
+                  <h4>Visita Guiada</h4>
+                  <p>Siéntate y disfruta. Pulsa este botón abajo para hacer un recorrido automático por los rincones clave del pueblo.</p>
+                </div>
+              </div>
+              <div class="feature-card">
+                <span class="feature-icon icon-explore" aria-hidden="true">📍</span>
+                <div>
+                  <h4>Explora a tu aire</h4>
+                  <p>Toca cualquier etiqueta sobre el mapa para volar directo hasta la Plaza Mayor, la Iglesia, la Estación o casas con historia.</p>
+                </div>
+              </div>
+              <div class="feature-card">
+                <span class="feature-icon icon-sound" aria-hidden="true">🔊</span>
+                <div>
+                  <h4>¡Activa el sonido! (Muy recomendado)</h4>
+                  <p>Pulsa el altavoz abajo a la derecha para sumergirte en el pueblo: escucharás la brisa entre los pinos, el agua del río Adaja, el ambiente de la plaza y hasta las campanas de la Iglesia al cambiar la hora.</p>
+                </div>
+              </div>
+              <div class="feature-card">
+                <span class="feature-icon icon-light" aria-hidden="true">☀️</span>
+                <div>
+                  <h4>Juega con la luz</h4>
+                  <p>Mueve el reloj inferior para ver Valdestillas al amanecer, al atardecer o bajo las estrellas.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- ACTUALIZAR AQUÍ CADA VEZ QUE SE AÑADA UNA NOVEDAD RELEVANTE -->
+            <div class="latest-box">
+              <h3>Últimas mejoras</h3>
+              <ul id="info-latest-list" class="latest-list">
+                <li>Fachada real integrada en Calle Medina 48</li>
+                <li>Sonido ambiente con campanas y terraza de plaza</li>
+                <li>Paseo a pie mejorado</li>
+              </ul>
+            </div>
+          </section>
+
+          <!-- Pestaña 2: Cómo moverse -->
+          <section id="info-panel-move" class="info-panel" role="tabpanel" aria-labelledby="info-tab-move">
+            <h3 class="info-panel-title">🧭 Cómo moverse</h3>
+            <div class="move-grid">
+              <div class="move-card">
+                <h4 class="move-card-title"><span class="move-icon" aria-hidden="true">📱</span> En Móvil o Tablet</h4>
+                <ul class="move-list">
+                  <li><strong>Vista Aérea:</strong> Arrastra con <strong>un dedo</strong> para girar, <strong>pellizca</strong> para acercar o alejar y desliza con <strong>dos dedos</strong> para desplazarte.</li>
+                  <li><strong>Paseo a pie:</strong> Usa el <strong>mando circular izquierdo</strong> para caminar por las calles y desliza el dedo en la <strong>parte derecha</strong> para mirar alrededor.</li>
+                </ul>
+              </div>
+              <div class="move-card">
+                <h4 class="move-card-title"><span class="move-icon" aria-hidden="true">💻</span> En Ordenador</h4>
+                <ul class="move-list">
+                  <li><strong>Vista Aérea:</strong> <strong>Clic izquierdo</strong> para girar, <strong>rueda del ratón</strong> para hacer zoom y <strong>clic derecho</strong> para moverte.</li>
+                  <li><strong>Paseo a pie / Vuelo:</strong> Muévete con las <strong>flechas del teclado</strong> (o teclas <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>) y gira la vista moviendo el ratón.</li>
+                </ul>
+              </div>
+            </div>
+          </section>
+
+          <!-- Pestaña 3: Datos y Créditos -->
+          <section id="info-panel-data" class="info-panel" role="tabpanel" aria-labelledby="info-tab-data">
+            <h3 class="info-panel-title">📜 Datos y Créditos</h3>
+            <div class="stats-grid">
+              <div class="stat-card">
+                <strong>+1.300</strong>
+                <span>Edificios reales del casco urbano</span>
+              </div>
+              <div class="stat-card">
+                <strong>1.500 × 2.150 m</strong>
+                <span>Río Adaja y pinares modelados</span>
+              </div>
+              <div class="stat-card">
+                <strong>100 %</strong>
+                <span>Datos públicos abiertos</span>
+              </div>
+            </div>
+            <p class="info-text">
+              Valdestillas 3D está construido al completo con datos públicos abiertos y modelos 3D locales: el trazado del río Adaja, el entorno de pinares y más de 1.300 edificios reales del casco urbano en un mapa de 1.500 × 2.150 m.
+            </p>
+            <h4 class="info-subtitle">Atribución legal</h4>
+            <div class="attribution-box">
+              Cartografía y edificios © OpenStreetMap contributors (ODbL), referencia parcelaria de la Dirección General del Catastro y Ortofoto PNOA cedida por © Instituto Geográfico Nacional (CC BY 4.0).
+            </div>
+            <div class="modal-footer">
+              <span id="cache-status" class="cache-status">Origen: pendiente</span>
+              <button id="btn-clear-cache" class="btn-danger-outline" type="button">Actualizar datos OSM</button>
+            </div>
+          </section>
         </div>
       </div>
     </div>
@@ -1884,6 +2294,14 @@
       const COS_LAT = Math.cos(LAT_CENTER * Math.PI / 180);
       const METERS_PER_DEG_LON = METERS_PER_DEG_LAT * COS_LAT;
       const CACHE_KEY = 'valdestillas_osm_v4'; // v4: recorte rectangular de 1.500 x 2.150 m (schemaRev 3 invalida el cuadrante anterior)
+
+      // ACTUALIZAR AQUÍ CADA VEZ QUE SE AÑADA UNA NOVEDAD RELEVANTE
+      // (se muestra en la pestaña «✨ Descubre» del modal de información)
+      const NOVEDADES_RECIENTES = [
+        'Fachada real integrada en Calle Medina 48',
+        'Sonido ambiente con campanas y terraza de plaza',
+        'Paseo a pie mejorado'
+      ];
 
       // Calle Medina 48 — ficha catastral 2030004UL5923S0001UY
       // EPSG:25830 (ETRS89 Huso 30N): X = 351898.0, Y = 4592790.0 -> EPSG:4326 exacto:
@@ -2186,6 +2604,9 @@
         btnTourExit: document.getElementById('btn-tour-exit'),
         tourProgressBar: document.getElementById('tour-progress-bar'),
         infoModal: document.getElementById('info-modal'),
+        infoTabs: Array.from(document.querySelectorAll('.info-tab')),
+        infoPanels: Array.from(document.querySelectorAll('.info-panel')),
+        infoLatestList: document.getElementById('info-latest-list'),
         btnInfoClose: document.getElementById('btn-info-close'),
         btnClearCache: document.getElementById('btn-clear-cache'),
         cacheStatus: document.getElementById('cache-status'),
@@ -6833,10 +7254,57 @@ out tags geom;`;
       }
       dom.btnDockToggle.addEventListener('click', toggleDock);
 
-      dom.btnInfo.addEventListener('click', () => dom.infoModal.classList.add('open'));
-      dom.btnInfoClose.addEventListener('click', () => dom.infoModal.classList.remove('open'));
+      // ─── Modal de información: pestañas y novedades ───
+      function setInfoTab(tabId) {
+        for (const tab of dom.infoTabs) {
+          const active = tab.dataset.infoTab === tabId;
+          tab.classList.toggle('active', active);
+          tab.setAttribute('aria-selected', String(active));
+          tab.tabIndex = active ? 0 : -1;
+        }
+        for (const panel of dom.infoPanels) {
+          panel.classList.toggle('active', panel.id === `info-panel-${tabId}`);
+        }
+        const panels = dom.infoModal.querySelector('.info-panels');
+        if (panels) panels.scrollTop = 0;
+      }
+
+      function renderNovedadesRecientes() {
+        if (!dom.infoLatestList) return;
+        dom.infoLatestList.innerHTML = '';
+        for (const novedad of NOVEDADES_RECIENTES) {
+          const li = document.createElement('li');
+          li.textContent = novedad;
+          dom.infoLatestList.appendChild(li);
+        }
+      }
+
+      function openInfoModal() {
+        renderNovedadesRecientes();
+        // Abrir siempre por la primera pestaña («Descubre»)
+        setInfoTab('discover');
+        dom.infoModal.classList.add('open');
+      }
+
+      function closeInfoModal() {
+        dom.infoModal.classList.remove('open');
+      }
+
+      for (const tab of dom.infoTabs) {
+        tab.addEventListener('click', () => setInfoTab(tab.dataset.infoTab));
+        tab.addEventListener('keydown', (e) => {
+          if (e.code !== 'ArrowLeft' && e.code !== 'ArrowRight') return;
+          e.preventDefault();
+          const idx = dom.infoTabs.indexOf(tab);
+          const next = dom.infoTabs[(idx + (e.code === 'ArrowRight' ? 1 : -1) + dom.infoTabs.length) % dom.infoTabs.length];
+          setInfoTab(next.dataset.infoTab);
+          next.focus();
+        });
+      }
+      dom.btnInfo.addEventListener('click', openInfoModal);
+      dom.btnInfoClose.addEventListener('click', closeInfoModal);
       dom.infoModal.addEventListener('click', (e) => {
-        if (e.target === dom.infoModal) dom.infoModal.classList.remove('open');
+        if (e.target === dom.infoModal) closeInfoModal();
       });
 
       dom.btnClearCache.addEventListener('click', () => {
@@ -6889,7 +7357,7 @@ out tags geom;`;
             try { document.exitPointerLock?.(); } catch {}
           }
           if (dom.infoModal.classList.contains('open')) {
-            dom.infoModal.classList.remove('open');
+            closeInfoModal();
             return;
           }
           if (state.selectedPoiId) {
