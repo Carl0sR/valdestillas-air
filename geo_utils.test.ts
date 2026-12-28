@@ -71,7 +71,8 @@ test('index.html contains required Open Graph metadata, importmap, cache key and
   assert.match(html, /https:\/\/www\.ign\.es\/wms-inspire\/pnoa-ma/);
   assert.match(html, /<script type="importmap">/);
   assert.match(html, /BufferGeometryUtils/);
-  assert.match(html, /Datos cartográficos © OpenStreetMap contributors \(ODbL\), referencia Catastral y Ortofoto PNOA cedida por © Instituto Geográfico Nacional \(CC BY 4\.0\)/);
+  assert.match(html, /Edificios: Dirección General del Catastro, información transformada\. Calles y nombres: © OpenStreetMap contributors \(ODbL\)\. Ortofoto PNOA cedida por © Instituto Geográfico Nacional \(CC BY 4\.0\)\./);
+  assert.match(html, /const CATASTRO_PARTS = \[\[/, 'Real transformed Cadastre BuildingPart geometry must be embedded');
   assert.ok(!html.includes('backdrop-filter'), 'Must not use backdrop-filter over WebGL canvas');
   assert.ok(!html.includes('http://'), 'All external URLs must strictly use HTTPS');
 });
