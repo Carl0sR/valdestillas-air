@@ -210,28 +210,46 @@
         color: #ffffff;
       }
 
-      /* ─── Cabecera superior minimalista ─── */
+      /* ─── Cabecera superior con identidad y efecto cristal ─── */
       .hud-header {
         position: fixed;
-        top: max(14px, env(safe-area-inset-top));
-        left: max(14px, env(safe-area-inset-left));
-        right: max(14px, env(safe-area-inset-right));
+        top: max(16px, env(safe-area-inset-top));
+        left: max(16px, env(safe-area-inset-left));
+        right: max(16px, env(safe-area-inset-right));
         z-index: 20;
         display: flex;
         align-items: flex-start;
         justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
         pointer-events: none;
       }
 
       .title-card {
         pointer-events: auto;
-        padding: 10px 14px;
-        border-radius: var(--radius-md);
-        background: var(--surface-light);
-        border: 1px solid var(--border-subtle);
-        box-shadow: 0 6px 20px rgba(15, 20, 26, 0.10);
-        max-width: min(360px, 72vw);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 6px 15px 6px 7px;
+        border-radius: 15px;
+        background: rgba(249, 248, 245, 0.68);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.58);
+        box-shadow: 0 8px 28px rgba(15, 20, 26, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+        max-width: min(340px, calc(100vw - 82px));
+        min-width: 0;
+      }
+
+      .town-crest {
+        width: 42px;
+        height: 52px;
+        flex-shrink: 0;
+        display: block;
+        filter: drop-shadow(0 2px 3px rgba(40, 26, 8, 0.24));
+      }
+
+      .title-copy {
+        min-width: 0;
       }
 
       .title-card h1 {
@@ -240,7 +258,7 @@
         font-size: 17px;
         font-weight: 700;
         letter-spacing: -0.02em;
-        line-height: 1.2;
+        line-height: 1.15;
         color: var(--ink);
         white-space: nowrap;
         overflow: hidden;
@@ -249,9 +267,9 @@
 
       .title-subtitle {
         margin-top: 3px;
-        font-size: 12.5px;
+        font-size: 11.5px;
         font-weight: 500;
-        line-height: 1.3;
+        line-height: 1.25;
         color: var(--ink-muted);
         font-family: var(--font-body);
         white-space: nowrap;
@@ -263,39 +281,51 @@
         pointer-events: auto;
         display: flex;
         align-items: center;
-        gap: 8px;
         flex-shrink: 0;
       }
 
-      .icon-btn {
+      .info-fab {
+        appearance: none;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         width: 40px;
         height: 40px;
-        border-radius: var(--radius-md);
-        border: 1px solid var(--border-subtle);
-        background: var(--surface-light);
-        color: var(--ink);
-        font-family: var(--font-display);
-        font-size: 16px;
-        font-weight: 600;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.32);
+        background: rgba(24, 28, 33, 0.76);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        color: #ffffff;
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 18px;
+        font-style: italic;
+        font-weight: 700;
+        line-height: 1;
         cursor: pointer;
-        box-shadow: 0 6px 20px rgba(15, 20, 26, 0.10);
-        transition: background 0.16s ease, transform 0.12s ease, border-color 0.16s ease;
+        flex-shrink: 0;
+        box-shadow: 0 8px 24px rgba(15, 20, 26, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+        touch-action: manipulation;
+        transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
       }
 
-      .icon-btn:hover {
-        background: #ffffff;
-        border-color: rgba(24, 28, 33, 0.24);
+      .info-fab span {
+        display: block;
+        transform: translateY(-0.5px);
       }
 
-      .icon-btn:active {
-        transform: scale(0.96);
+      .info-fab:hover {
+        background: rgba(184, 93, 56, 0.94);
+        border-color: rgba(255, 255, 255, 0.48);
+      }
+
+      .info-fab:active {
+        transform: scale(0.94);
       }
 
       /* ─── Dock de control unificado inferior ─── */
       .dock-wrapper {
+        --dock-toggle-h: 28px;
         position: fixed;
         bottom: max(16px, env(safe-area-inset-bottom));
         left: 50%;
@@ -311,22 +341,23 @@
       }
 
       .dock-wrapper.collapsed {
-        transform: translate(-50%, calc(100% - 34px));
+        transform: translate(-50%, calc(100% - var(--dock-toggle-h)));
       }
 
       .dock-toggle {
         pointer-events: auto;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
-        height: 28px;
-        padding: 0 12px;
+        height: var(--dock-toggle-h);
+        padding: 0 14px;
         border-radius: 10px 10px 0 0;
         border: 1px solid var(--border-subtle);
         border-bottom: none;
-        background: rgba(249, 248, 245, 0.78);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
+        background: rgba(249, 248, 245, 0.80);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
         color: var(--ink);
         font-family: var(--font-body);
         font-size: 11.5px;
@@ -335,34 +366,40 @@
         box-shadow: 0 -4px 16px rgba(15, 20, 26, 0.08);
         transition: background 0.15s ease;
         white-space: nowrap;
+        touch-action: manipulation;
       }
 
       .dock-toggle:hover {
-        background: rgba(255, 255, 255, 0.92);
+        background: rgba(255, 255, 255, 0.94);
       }
 
       .dock-panel {
         pointer-events: auto;
         width: auto;
         max-width: 100%;
-        padding: 7px 10px;
-        border-radius: var(--radius-lg);
+        padding: 8px 12px;
+        border-radius: 16px;
         background: rgba(249, 248, 245, 0.76);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border: 1px solid rgba(24, 28, 33, 0.12);
-        box-shadow: var(--shadow-dock);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        box-shadow: var(--shadow-dock), inset 0 1px 0 rgba(255, 255, 255, 0.5);
         display: flex;
         flex-wrap: nowrap;
         align-items: center;
         justify-content: center;
-        gap: 8px;
+        gap: 9px;
         overflow-x: auto;
         scrollbar-width: none;
       }
 
       .dock-panel::-webkit-scrollbar {
         display: none;
+      }
+
+      /* En escritorio las dos filas se disuelven en una única barra horizontal */
+      .dock-row {
+        display: contents;
       }
 
       .dock-group {
@@ -374,7 +411,7 @@
 
       .dock-divider {
         width: 1px;
-        height: 26px;
+        height: 28px;
         background: rgba(24, 28, 33, 0.12);
         flex-shrink: 0;
       }
@@ -384,8 +421,8 @@
         align-items: center;
         gap: 2px;
         padding: 3px;
-        border-radius: var(--radius-md);
-        background: rgba(24, 28, 33, 0.06);
+        border-radius: 10px;
+        background: rgba(24, 28, 33, 0.065);
       }
 
       .seg-btn {
@@ -394,14 +431,16 @@
         background: transparent;
         color: var(--ink-muted);
         font-family: var(--font-body);
-        font-size: 12px;
+        font-size: 12.5px;
         font-weight: 500;
-        padding: 5px 9px;
-        border-radius: var(--radius-sm);
+        min-height: 32px;
+        padding: 6px 11px;
+        border-radius: 8px;
         cursor: pointer;
         white-space: nowrap;
         flex-shrink: 0;
-        transition: background 0.15s ease, color 0.15s ease;
+        touch-action: manipulation;
+        transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
       }
 
       .seg-btn:hover {
@@ -415,53 +454,25 @@
         box-shadow: 0 1px 4px rgba(15, 20, 26, 0.12);
       }
 
-      .toggle-btn {
-        appearance: none;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        border: 1px solid var(--border-subtle);
-        background: transparent;
-        color: var(--ink-muted);
-        font-family: var(--font-body);
-        font-size: 12px;
-        font-weight: 500;
-        padding: 5px 9px;
-        border-radius: var(--radius-sm);
-        cursor: pointer;
-        white-space: nowrap;
-        flex-shrink: 0;
-        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-      }
-
-      .toggle-btn:hover {
-        border-color: rgba(24, 28, 33, 0.25);
-        color: var(--ink);
-      }
-
-      .toggle-btn.active {
-        background: var(--accent-soft);
-        border-color: rgba(184, 93, 56, 0.42);
-        color: var(--accent-hover);
-        font-weight: 600;
-      }
-
       .tour-btn {
         appearance: none;
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 6px;
+        min-height: 32px;
         border: 1px solid rgba(184, 93, 56, 0.38);
         background: rgba(184, 93, 56, 0.12);
         color: var(--accent-hover);
         font-family: var(--font-body);
-        font-size: 12px;
+        font-size: 12.5px;
         font-weight: 600;
-        padding: 6px 11px;
-        border-radius: var(--radius-sm);
+        padding: 6px 12px;
+        border-radius: 9px;
         cursor: pointer;
         white-space: nowrap;
         flex-shrink: 0;
+        touch-action: manipulation;
         transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
       }
 
@@ -483,70 +494,51 @@
         flex-shrink: 0;
       }
 
-      .dock-info-btn {
-        appearance: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
-        border-radius: var(--radius-sm);
-        border: 1px solid var(--border-subtle);
-        background: rgba(255, 255, 255, 0.65);
-        color: var(--ink);
-        font-family: var(--font-display);
-        font-size: 14px;
-        font-weight: 700;
-        cursor: pointer;
-        flex-shrink: 0;
-        transition: background 0.15s ease, border-color 0.15s ease;
-      }
-
-      .dock-info-btn:hover {
-        background: #ffffff;
-        border-color: rgba(24, 28, 33, 0.24);
-      }
-
       .time-control {
         display: flex;
         align-items: center;
-        gap: 6px;
+        gap: 7px;
         flex-shrink: 0;
       }
 
       .solar-icon {
-        width: 16px;
-        height: 16px;
+        width: 17px;
+        height: 17px;
         color: var(--accent);
         flex-shrink: 0;
         display: block;
       }
 
+      .solar-icon.is-night {
+        color: #3d5f9e;
+      }
+
       .time-label {
         font-family: var(--font-mono);
-        font-size: 12px;
+        font-size: 12.5px;
         font-weight: 500;
         font-variant-numeric: tabular-nums;
         color: var(--ink);
-        min-width: 40px;
+        min-width: 42px;
         text-align: right;
       }
 
       input[type="range"].solar-slider {
         -webkit-appearance: none;
         appearance: none;
-        width: 72px;
-        height: 5px;
+        width: clamp(160px, 15vw, 190px);
+        height: 24px;
         border-radius: 99px;
-        background: linear-gradient(90deg, #1f2b42 0%, #c87b4a 24%, #82b4d9 50%, #d47b47 76%, #1f2b42 100%);
+        background: linear-gradient(90deg, #1f2b42 0%, #c87b4a 24%, #82b4d9 50%, #d47b47 76%, #1f2b42 100%) center / 100% 6px no-repeat;
         cursor: pointer;
+        touch-action: pan-x;
       }
 
       input[type="range"].solar-slider::-webkit-slider-thumb {
         -webkit-appearance: none;
         appearance: none;
-        width: 15px;
-        height: 15px;
+        width: 18px;
+        height: 18px;
         border-radius: 50%;
         background: #ffffff;
         border: 2px solid var(--accent);
@@ -554,8 +546,8 @@
       }
 
       input[type="range"].solar-slider::-moz-range-thumb {
-        width: 15px;
-        height: 15px;
+        width: 18px;
+        height: 18px;
         border-radius: 50%;
         background: #ffffff;
         border: 2px solid var(--accent);
@@ -940,7 +932,7 @@
 
       .poi-card {
         position: fixed;
-        top: 16px;
+        top: 72px;
         right: 16px;
         z-index: 25;
         width: min(336px, calc(100vw - 32px));
@@ -1043,14 +1035,15 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 30px;
-        height: 30px;
-        border-radius: var(--radius-sm);
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
         border: 1px solid rgba(24, 28, 33, 0.16);
-        background: rgba(255, 255, 255, 0.65);
+        background: rgba(255, 255, 255, 0.68);
         color: var(--ink-muted);
         cursor: pointer;
         flex-shrink: 0;
+        touch-action: manipulation;
         transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
       }
 
@@ -1066,8 +1059,8 @@
       }
 
       .dock-pin-btn svg {
-        width: 15px;
-        height: 15px;
+        width: 16px;
+        height: 16px;
       }
 
       /* ─── Modal de Información y Ajustes ─── */
@@ -1224,76 +1217,153 @@
         display: flex;
       }
 
-      @media (max-width: 780px) {
+      @media (max-width: 768px) {
         .title-card {
-          padding: 9px 12px;
-          max-width: calc(100vw - 24px);
+          padding: 5px 11px 5px 6px;
+          gap: 8px;
+          border-radius: 14px;
+          max-width: calc(100vw - 82px);
+        }
+        .town-crest {
+          width: 34px;
+          height: 42px;
         }
         .title-card h1 {
-          font-size: 15px;
+          font-size: 15.5px;
         }
         .title-subtitle {
+          margin-top: 2px;
           font-size: 11px;
         }
+
         .dock-wrapper {
-          width: auto;
-          max-width: calc(100vw - 8px);
-          bottom: max(10px, env(safe-area-inset-bottom));
+          --dock-toggle-h: 38px;
+          bottom: 0;
+          width: 100%;
+          max-width: 100%;
+          padding: 0 6px;
+          align-items: stretch;
+        }
+        .dock-toggle {
+          align-self: center;
+          padding: 0 16px;
+          border-radius: 10px 10px 0 0;
+          font-size: 12px;
         }
         .dock-panel {
-          padding: 4px 5px;
-          gap: 3px;
-          justify-content: center;
+          width: 100%;
+          max-width: 100%;
+          padding: 10px 11px max(12px, env(safe-area-inset-bottom));
+          border-radius: 16px 16px 0 0;
+          border-bottom: none;
+          flex-direction: column;
+          flex-wrap: nowrap;
+          align-items: stretch;
+          justify-content: flex-start;
+          gap: 8px;
+          overflow: visible;
+        }
+        .dock-row {
+          display: flex;
+          align-items: center;
+          width: 100%;
+          min-width: 0;
+        }
+        .dock-row-nav {
+          display: grid;
+          grid-template-columns: repeat(4, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .dock-row-nav > .dock-group,
+        .dock-row-nav .segmented {
+          display: contents;
         }
         .dock-divider {
           display: none;
         }
         .seg-btn {
-          padding: 5px 4.5px;
-          font-size: 10px;
+          width: 100%;
+          min-width: 0;
+          min-height: 38px;
+          padding: 8px 2px;
+          border-radius: 10px;
+          border: 1px solid rgba(24, 28, 33, 0.05);
+          background: rgba(24, 28, 33, 0.065);
+          font-size: clamp(10.5px, 3.1vw, 12.5px);
+          font-weight: 500;
+        }
+        .seg-btn.active {
+          border-color: rgba(24, 28, 33, 0.10);
+          box-shadow: 0 2px 6px rgba(15, 20, 26, 0.10);
         }
         .tour-btn {
-          padding: 5px 5.5px;
-          font-size: 10px;
-          gap: 3px;
+          width: 100%;
+          min-width: 0;
+          min-height: 38px;
+          padding: 8px 2px;
+          border-radius: 10px;
+          gap: 0;
+          font-size: clamp(10px, 3.1vw, 12.5px);
+          letter-spacing: -0.02em;
         }
         .tour-btn svg {
-          width: 10px;
-          height: 10px;
-        }
-        .dock-actions {
-          gap: 2.5px;
-        }
-        .dock-pin-btn,
-        .dock-info-btn {
-          width: 24px;
-          height: 24px;
-          font-size: 11.5px;
-        }
-        .dock-pin-btn svg {
-          width: 13px;
-          height: 13px;
-        }
-        .solar-icon {
-          width: 13px;
-          height: 13px;
-        }
-        input[type="range"].solar-slider {
-          width: 26px;
-        }
-        .time-label {
           display: none;
         }
-        .poi-card {
-          top: 76px;
-          left: 10px;
-          right: 10px;
+        .dock-row-tools {
+          gap: 8px;
+        }
+        .time-control {
+          flex: 1 1 auto;
+          min-width: 0;
+          gap: 7px;
+        }
+        .solar-icon {
+          width: 18px;
+          height: 18px;
+        }
+        .time-label {
+          display: block;
+          min-width: 38px;
+          text-align: center;
+          font-size: 12.5px;
+        }
+        input[type="range"].solar-slider {
+          flex: 1 1 auto;
           width: auto;
+          min-width: 0;
+          height: 28px;
+        }
+        input[type="range"].solar-slider::-webkit-slider-thumb {
+          width: 22px;
+          height: 22px;
+        }
+        input[type="range"].solar-slider::-moz-range-thumb {
+          width: 22px;
+          height: 22px;
+        }
+        .dock-actions {
+          gap: 6px;
+        }
+        .dock-pin-btn {
+          width: 38px;
+          height: 38px;
+          border-radius: 10px;
+        }
+        .dock-pin-btn svg {
+          width: 17px;
+          height: 17px;
+        }
+
+        .poi-card {
+          top: 80px;
+          left: auto;
+          right: 10px;
+          width: min(370px, calc(100vw - 20px));
           padding: 12px 13px 13px;
         }
         .tour-card {
           width: calc(100vw - 16px);
-          bottom: calc(max(10px, env(safe-area-inset-bottom)) + 86px);
+          bottom: calc(max(12px, env(safe-area-inset-bottom)) + 144px);
           padding: 11px 13px 13px;
         }
         .tour-title {
@@ -1309,10 +1379,169 @@
         #virtual-joystick {
           width: 98px;
           height: 98px;
-          bottom: 98px;
+          bottom: calc(max(12px, env(safe-area-inset-bottom)) + 144px);
         }
         #fly-controls {
-          bottom: 98px;
+          bottom: calc(max(12px, env(safe-area-inset-bottom)) + 144px);
+        }
+        .mode-hint {
+          display: none;
+        }
+      }
+
+      /* Móvil en horizontal: una sola fila compacta, slider ancho y controles táctiles */
+      @media (max-height: 500px) and (orientation: landscape) {
+        .title-card {
+          padding: 4px 11px 4px 5px;
+          gap: 7px;
+          border-radius: 12px;
+          max-width: min(300px, calc(100vw - 82px));
+        }
+        .town-crest {
+          width: 28px;
+          height: 35px;
+        }
+        .title-card h1 {
+          font-size: 14px;
+        }
+        .title-subtitle {
+          margin-top: 1px;
+          font-size: 10.5px;
+        }
+
+        .dock-wrapper {
+          --dock-toggle-h: 34px;
+          bottom: 0;
+          width: 100%;
+          max-width: 100%;
+          padding: 0 6px;
+          align-items: stretch;
+        }
+        .dock-toggle {
+          align-self: center;
+          padding: 0 13px;
+          border-radius: 9px 9px 0 0;
+          font-size: 11px;
+        }
+        .dock-panel {
+          width: 100%;
+          max-width: 100%;
+          padding: 5px 8px max(6px, env(safe-area-inset-bottom));
+          border-radius: 14px 14px 0 0;
+          border-bottom: none;
+          flex-direction: row;
+          flex-wrap: nowrap;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          overflow: visible;
+        }
+        .dock-row {
+          display: contents;
+        }
+        .dock-divider {
+          display: none;
+        }
+        .dock-row-nav .segmented {
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+          padding: 2px;
+          border-radius: 9px;
+          background: rgba(24, 28, 33, 0.065);
+        }
+        .seg-btn {
+          width: auto;
+          min-width: 0;
+          min-height: 34px;
+          padding: 0 9px;
+          border: none;
+          border-radius: 7px;
+          background: transparent;
+          font-size: 12px;
+          font-weight: 500;
+        }
+        .seg-btn.active {
+          border: none;
+          box-shadow: 0 1px 4px rgba(15, 20, 26, 0.12);
+        }
+        .tour-btn {
+          width: auto;
+          min-width: 0;
+          min-height: 34px;
+          padding: 0 10px;
+          border-radius: 8px;
+          gap: 5px;
+          font-size: 11.5px;
+          letter-spacing: 0;
+        }
+        .tour-btn svg {
+          display: block;
+          width: 11px;
+          height: 11px;
+        }
+        .time-control {
+          flex: 1 1 150px;
+          min-width: 0;
+          gap: 6px;
+        }
+        .solar-icon {
+          width: 15px;
+          height: 15px;
+        }
+        .time-label {
+          display: block;
+          min-width: 36px;
+          text-align: center;
+          font-size: 11.5px;
+        }
+        input[type="range"].solar-slider {
+          flex: 1 1 auto;
+          width: auto;
+          min-width: 56px;
+          height: 24px;
+        }
+        .dock-actions {
+          gap: 5px;
+        }
+        .dock-pin-btn {
+          width: 34px;
+          height: 34px;
+          border-radius: 8px;
+        }
+        .dock-pin-btn svg {
+          width: 15px;
+          height: 15px;
+        }
+
+        .poi-card {
+          top: 68px;
+          left: auto;
+          right: 12px;
+          width: min(310px, calc(100vw - 24px));
+          max-height: calc(100vh - 160px);
+          overflow-y: auto;
+          padding: 11px 12px 12px;
+        }
+        .tour-card {
+          width: min(460px, calc(100vw - 24px));
+          bottom: calc(max(8px, env(safe-area-inset-bottom)) + 92px);
+          padding: 9px 12px 11px;
+        }
+        .tour-title {
+          font-size: 13.5px;
+        }
+        .tour-desc {
+          font-size: 11.5px;
+          margin-bottom: 0;
+        }
+        #virtual-joystick {
+          width: 90px;
+          height: 90px;
+          bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px);
+        }
+        #fly-controls {
+          bottom: calc(max(8px, env(safe-area-inset-bottom)) + 64px);
         }
         .mode-hint {
           display: none;
@@ -1325,11 +1554,94 @@
     <div id="labels-layer" aria-hidden="true"></div>
     <div id="poi-pins-layer" aria-label="Puntos de interés de Valdestillas"></div>
 
-    <!-- Cabecera superior minimalista -->
+    <!-- Cabecera superior con escudo oficial e información -->
     <header class="hud-header">
       <div class="title-card">
-        <h1>Valdestillas 3D</h1>
-        <div class="title-subtitle">Entre pinares y el río Adaja · Valladolid</div>
+        <svg class="town-crest" viewBox="0 0 72 90" role="img" aria-label="Escudo de Valdestillas">
+          <defs>
+            <clipPath id="crest-shield-clip">
+              <path d="M17 27h38c2.8 0 5 2.2 5 5v17c0 16.5-11.5 29.5-24 37.5C23.5 78.5 12 65.5 12 49V32c0-2.8 2.2-5 5-5Z"/>
+            </clipPath>
+            <linearGradient id="crest-field-gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f7df93"/>
+              <stop offset="1" stop-color="#e2b64f"/>
+            </linearGradient>
+            <linearGradient id="crest-water-blue" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#4598d3"/>
+              <stop offset="1" stop-color="#1f619c"/>
+            </linearGradient>
+            <linearGradient id="crest-crown-gold" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f9e293"/>
+              <stop offset="1" stop-color="#c9932f"/>
+            </linearGradient>
+            <radialGradient id="crest-sun" cx="0.5" cy="0.5" r="0.5">
+              <stop offset="0" stop-color="#fff4c7" stop-opacity=".9"/>
+              <stop offset="1" stop-color="#fff4c7" stop-opacity="0"/>
+            </radialGradient>
+          </defs>
+          <!-- Corona real -->
+          <g>
+            <path d="M20.5 22C20.5 14.5 27 9.5 36 9.5s15.5 5 15.5 12.5Z" fill="#a93434"/>
+            <path d="M20.5 22C20.5 14.5 27 9.5 36 9.5s15.5 5 15.5 12.5" fill="none" stroke="#7e2323" stroke-width="1"/>
+            <path d="M18.5 23.5C17.5 13.5 25 5.5 36 5.5s18.5 8 17.5 18" fill="none" stroke="url(#crest-crown-gold)" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M25 23.5C25 12.5 29.5 5.5 36 5.5s11 7 11 18" fill="none" stroke="url(#crest-crown-gold)" stroke-width="2.3" stroke-linecap="round"/>
+            <path d="M32.2 6.5C30.5 10.5 29.5 16 29.5 22M39.8 6.5c1.7 4 2.7 9.5 2.7 15.5" fill="none" stroke="#8f641d" stroke-width="0.8" stroke-linecap="round" opacity=".65"/>
+            <circle cx="20.7" cy="14.8" r="1.25" fill="#fff4c8"/>
+            <circle cx="25.8" cy="10.2" r="1.25" fill="#fff4c8"/>
+            <circle cx="51.3" cy="14.8" r="1.25" fill="#fff4c8"/>
+            <circle cx="46.2" cy="10.2" r="1.25" fill="#fff4c8"/>
+            <circle cx="36" cy="7.8" r="1.25" fill="#fff4c8"/>
+            <circle cx="36" cy="4.8" r="2.7" fill="url(#crest-crown-gold)" stroke="#7f591c" stroke-width="0.9"/>
+            <path d="M36 0.7v3.4M34.1 2h3.8" stroke="#b27d22" stroke-width="1.5" stroke-linecap="round"/>
+            <rect x="16.5" y="20.8" width="39" height="7.4" rx="2.4" fill="url(#crest-crown-gold)" stroke="#7f591c" stroke-width="1.2"/>
+            <path d="M18.9 22.6h34.2" stroke="#fff2c0" stroke-width="0.9" stroke-linecap="round" opacity=".8"/>
+            <circle cx="23" cy="24.5" r="1.45" fill="#b83b3b"/>
+            <circle cx="29.5" cy="24.5" r="1.45" fill="#2f7ab8"/>
+            <circle cx="36" cy="24.5" r="1.65" fill="#b83b3b"/>
+            <circle cx="42.5" cy="24.5" r="1.45" fill="#2f7ab8"/>
+            <circle cx="49" cy="24.5" r="1.45" fill="#b83b3b"/>
+          </g>
+          <!-- Campo del escudo: pino piñonero sobre terraza verde y ondas del Adaja -->
+          <g clip-path="url(#crest-shield-clip)">
+            <rect x="12" y="27" width="48" height="60" fill="url(#crest-field-gold)"/>
+            <circle cx="36" cy="44" r="23" fill="url(#crest-sun)"/>
+            <rect x="12" y="64" width="48" height="26" fill="url(#crest-water-blue)"/>
+            <path d="M6 69.2c5.2-3.3 10.4-3.3 15.6 0s10.4 3.3 15.6 0 10.4-3.3 15.6 0 10.4 3.3 15.6 0 10.4-3.3 15.6 0" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M6 76.6c5.2-3.3 10.4-3.3 15.6 0s10.4 3.3 15.6 0 10.4-3.3 15.6 0 10.4 3.3 15.6 0 10.4-3.3 15.6 0" fill="none" stroke="#dff2ff" stroke-width="2.1" stroke-linecap="round" opacity=".92"/>
+            <path d="M6 83.6c5.2-3.3 10.4-3.3 15.6 0s10.4 3.3 15.6 0 10.4-3.3 15.6 0 10.4 3.3 15.6 0 10.4-3.3 15.6 0" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity=".82"/>
+            <path d="M8 63.5c8-5.5 18-7.5 28-5.5 10-2.8 20-1.5 28 3v6H8Z" fill="#3d7d45"/>
+            <path d="M8 62.3c8-5.2 18-6.8 28-4.8 10-2.8 20-1.6 28 2.8" fill="none" stroke="#70b160" stroke-width="2.2" stroke-linecap="round"/>
+            <path d="M33.4 60c.5-5.8.8-11.8 1-17.8h3.2c.2 6 .5 12 1.1 17.8Z" fill="#7b4a26"/>
+            <path d="M35.8 45.2v12.9" stroke="#5c3418" stroke-width="1" stroke-linecap="round" opacity=".8"/>
+            <path d="M36 24.2c-4.3 0-7.8 2.3-9.4 5.6-4.5.1-8.2 3.4-8.2 7.5 0 .8.1 1.5.4 2.2 1.7 2.6 5 3.9 8.6 3.9 1.5.4 3.1.5 4.7.4 1.3.2 2.6.3 3.9.3s2.6-.1 3.9-.3c1.6.1 3.2 0 4.7-.4 3.6 0 6.9-1.3 8.6-3.9.3-.7.4-1.4.4-2.2 0-4.1-3.7-7.4-8.2-7.5-1.6-3.3-5.1-5.6-9.4-5.6Z" fill="#2d693c"/>
+            <path d="M27 33.8c1.2-2.8 3.9-4.4 7-4.2 1.5-1.7 4-2.5 6.6-1.8" fill="none" stroke="#5b9b58" stroke-width="2.1" stroke-linecap="round" opacity=".9"/>
+            <path d="M40.2 28.1c2.5.5 4.5 1.9 5.6 4" fill="none" stroke="#5b9b58" stroke-width="2" stroke-linecap="round" opacity=".85"/>
+            <circle cx="24.2" cy="35.6" r="2.5" fill="#3f8250" opacity=".95"/>
+            <circle cx="47.8" cy="35.9" r="2.7" fill="#3f8250" opacity=".95"/>
+            <circle cx="29.2" cy="39.4" r="1.2" fill="#c28836" stroke="#6f4616" stroke-width="0.45"/>
+            <circle cx="35.6" cy="37.2" r="1.2" fill="#c28836" stroke="#6f4616" stroke-width="0.45"/>
+            <circle cx="41.3" cy="39.6" r="1.2" fill="#c28836" stroke="#6f4616" stroke-width="0.45"/>
+            <circle cx="44.8" cy="33.2" r="1.1" fill="#c28836" stroke="#6f4616" stroke-width="0.45"/>
+            <path d="M14.6 29.4h42.8v19.4c0 14.3-10 26-21.4 33.4-11.4-7.4-21.4-19.1-21.4-33.4Z" fill="none" stroke="#8a5a1c" stroke-width="0.9" opacity=".42"/>
+          </g>
+          <path d="M17 27h38c2.8 0 5 2.2 5 5v17c0 16.5-11.5 29.5-24 37.5C23.5 78.5 12 65.5 12 49V32c0-2.8 2.2-5 5-5Z" fill="none" stroke="#7a541d" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M17.8 29.2h36.4c1.7 0 3.1 1.4 3.1 3.1v16.7c0 14.8-10.3 26.5-21.3 33.6-11-7.1-21.3-18.8-21.3-33.6V32.3c0-1.7 1.4-3.1 3.1-3.1Z" fill="none" stroke="#fff2c4" stroke-width="0.8" opacity=".5"/>
+        </svg>
+        <div class="title-copy">
+          <h1>Valdestillas 3D</h1>
+          <div class="title-subtitle">Entre pinares y el río Adaja</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button
+          id="btn-info"
+          class="info-fab"
+          type="button"
+          aria-label="Información, controles y créditos legales"
+          title="Información y créditos"
+          aria-haspopup="dialog"
+          aria-controls="info-modal"
+        ><span aria-hidden="true">i</span></button>
       </div>
     </header>
 
@@ -1396,85 +1708,77 @@
       >▾ Ocultar</button>
 
       <div id="dock-panel" class="dock-panel">
-        <!-- 1. Modo de cámara -->
-        <div class="dock-group" role="group" aria-label="Modo de cámara">
-          <div class="segmented">
-            <button id="btn-cam-orbit" class="seg-btn active" type="button" aria-pressed="true">Aérea</button>
-            <button id="btn-cam-walk" class="seg-btn" type="button" aria-pressed="false">Paseo</button>
-            <button id="btn-cam-fly" class="seg-btn" type="button" aria-pressed="false">Vuelo</button>
+        <!-- Fila 1 (móvil) / bloque izquierdo (escritorio): navegación y visita guiada -->
+        <div class="dock-row dock-row-nav">
+          <div class="dock-group" role="group" aria-label="Modo de cámara">
+            <div class="segmented">
+              <button id="btn-cam-orbit" class="seg-btn active" type="button" aria-pressed="true">Aérea</button>
+              <button id="btn-cam-walk" class="seg-btn" type="button" aria-pressed="false">Paseo</button>
+              <button id="btn-cam-fly" class="seg-btn" type="button" aria-pressed="false">Vuelo</button>
+            </div>
           </div>
+          <button id="btn-guided-tour" class="tour-btn" type="button" aria-pressed="false">
+            <svg id="tour-btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+              <path d="M4 2.8v10.4L13 8 4 2.8z"/>
+            </svg>
+            <span id="tour-btn-label">Visita Guiada</span>
+          </button>
         </div>
 
-        <div class="dock-divider" aria-hidden="true"></div>
+        <div class="dock-divider dock-divider-mid" aria-hidden="true"></div>
 
-        <!-- 2. Visita Guiada -->
-        <button id="btn-guided-tour" class="tour-btn" type="button" aria-pressed="false">
-          <svg id="tour-btn-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-            <path d="M4 2.8v10.4L13 8 4 2.8z"/>
-          </svg>
-          <span id="tour-btn-label">Visita Guiada</span>
-        </button>
-
-        <div class="dock-divider" aria-hidden="true"></div>
-
-        <!-- 3. Hora del día -->
-        <div class="time-control">
-          <svg id="solar-icon" class="solar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-          </svg>
-          <label for="solar-slider" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Hora del día</label>
-          <input
-            id="solar-slider"
-            class="solar-slider"
-            type="range"
-            min="0"
-            max="24"
-            step="0.1"
-            value="11.2"
-            aria-label="Hora del día"
-          />
-          <span id="time-readout" class="time-label">11:12</span>
-        </div>
-
-        <div class="dock-divider" aria-hidden="true"></div>
-
-        <!-- 4. Pines POI, Audio ambiental e Información -->
-        <div class="dock-actions">
-          <button
-            id="btn-toggle-pois"
-            class="dock-pin-btn active"
-            type="button"
-            aria-pressed="true"
-            aria-label="Mostrar u ocultar puntos de interés"
-            title="Mostrar / ocultar puntos de interés"
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/>
-              <circle cx="12" cy="11" r="2.2"/>
+        <!-- Fila 2 (móvil) / bloque derecho (escritorio): hora del día, pines y audio -->
+        <div class="dock-row dock-row-tools">
+          <div class="time-control">
+            <svg id="solar-icon" class="solar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
             </svg>
-          </button>
-          <button
-            id="btn-audio"
-            class="dock-pin-btn"
-            type="button"
-            aria-pressed="false"
-            aria-label="Activar o silenciar paisaje sonoro (silenciado)"
-            title="Paisaje sonoro ambiental (silenciado)"
-          >
-            <svg id="audio-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-              <line x1="22" y1="9" x2="16" y2="15"/>
-              <line x1="16" y1="9" x2="22" y2="15"/>
-            </svg>
-          </button>
-          <button
-            id="btn-info"
-            class="dock-info-btn"
-            type="button"
-            aria-label="Información, controles y créditos legales"
-            title="Información y créditos"
-          >i</button>
+            <label for="solar-slider" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Hora del día</label>
+            <input
+              id="solar-slider"
+              class="solar-slider"
+              type="range"
+              min="0"
+              max="24"
+              step="0.1"
+              value="11.2"
+              aria-label="Hora del día"
+            />
+            <span id="time-readout" class="time-label">11:12</span>
+          </div>
+
+          <div class="dock-divider dock-divider-actions" aria-hidden="true"></div>
+
+          <div class="dock-actions">
+            <button
+              id="btn-toggle-pois"
+              class="dock-pin-btn active"
+              type="button"
+              aria-pressed="true"
+              aria-label="Mostrar u ocultar puntos de interés"
+              title="Mostrar / ocultar puntos de interés"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 21s-6-5.33-6-10a6 6 0 1 1 12 0c0 4.67-6 10-6 10z"/>
+                <circle cx="12" cy="11" r="2.2"/>
+              </svg>
+            </button>
+            <button
+              id="btn-audio"
+              class="dock-pin-btn"
+              type="button"
+              aria-pressed="false"
+              aria-label="Activar o silenciar paisaje sonoro (silenciado)"
+              title="Paisaje sonoro ambiental (silenciado)"
+            >
+              <svg id="audio-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="22" y1="9" x2="16" y2="15"/>
+                <line x1="16" y1="9" x2="22" y2="15"/>
+              </svg>
+            </button>
+          </div>
         </div>
       </div>
     </nav>
