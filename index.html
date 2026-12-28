@@ -2320,14 +2320,14 @@
       const METERS_PER_DEG_LAT = 111320;
       const COS_LAT = Math.cos(LAT_CENTER * Math.PI / 180);
       const METERS_PER_DEG_LON = METERS_PER_DEG_LAT * COS_LAT;
-      const CACHE_KEY = 'valdestillas_osm_v4'; // v4: recorte rectangular de 1.500 x 2.150 m (schemaRev 3 invalida el cuadrante anterior)
+      const CACHE_KEY = 'valdestillas_osm_v5'; // v5: incluye superficie de vías y plazas para la red viaria 3D
 
       // ACTUALIZAR AQUÍ CADA VEZ QUE SE AÑADA UNA NOVEDAD RELEVANTE
       // (se muestra en la pestaña «✨ Descubre» del modal de información)
       const NOVEDADES_RECIENTES = [
-        'Fachada real integrada en Calle Medina 48',
-        'Sonido ambiente con campanas y terraza de plaza',
-        'Paseo a pie mejorado'
+        'Ortofoto HD por teselas y calles y vías 3D',
+        'Pavimentos diferenciados: asfalto, entrecalles y caminos',
+        'Sonido ambiente con campanas y terraza de plaza'
       ];
 
       // Calle Medina 48 — ficha catastral 2030004UL5923S0001UY
@@ -2400,6 +2400,42 @@
         const x1 = (UTM_CENTER_E + halfWidth).toFixed(1);
         const y1 = (UTM_CENTER_N + halfDepth).toFixed(1);
         return `https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&FORMAT=image/jpeg&CRS=EPSG:25830&BBOX=${x0},${y0},${x1},${y1}&WIDTH=${width}&HEIGHT=${height}`;
+      }
+
+      // Malla de teselas HD de la ortofoto: 2 columnas × 3 filas (6 sub-planos de 750 x 716,67 m)
+      // Cada tesela pide su BBOX UTM 30N exacto a 2048 x 2048 px (≈0,36 m/px reales)
+      const TERRAIN_TILES_COLS = 2;
+      const TERRAIN_TILES_ROWS = 3;
+      const TERRAIN_TILE_WIDTH_M = widthMeters / TERRAIN_TILES_COLS;
+      const TERRAIN_TILE_DEPTH_M = depthMeters / TERRAIN_TILES_ROWS;
+      const TERRAIN_TILE_RES = 2048;
+
+      function buildPnoaWmsTileUrlUtm30(x0, y0, x1, y1, width = TERRAIN_TILE_RES, height = TERRAIN_TILE_RES) {
+        return `https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=OI.OrthoimageCoverage&STYLES=&FORMAT=image/jpeg&CRS=EPSG:25830&BBOX=${x0.toFixed(1)},${y0.toFixed(1)},${x1.toFixed(1)},${y1.toFixed(1)}&WIDTH=${width}&HEIGHT=${height}`;
+      }
+
+      function getTerrainTileDefs() {
+        const defs = [];
+        for (let row = 0; row < TERRAIN_TILES_ROWS; row++) {
+          for (let col = 0; col < TERRAIN_TILES_COLS; col++) {
+            const x0 = UTM_CENTER_E - halfWidth + col * TERRAIN_TILE_WIDTH_M;
+            const x1 = x0 + TERRAIN_TILE_WIDTH_M;
+            // Fila 0 = norte del mapa (z más negativo)
+            const zNorth = -halfDepth + row * TERRAIN_TILE_DEPTH_M;
+            const zSouth = zNorth + TERRAIN_TILE_DEPTH_M;
+            defs.push({
+              row,
+              col,
+              x0,
+              x1,
+              y0: UTM_CENTER_N - zSouth, // sur
+              y1: UTM_CENTER_N - zNorth, // norte
+              worldX: -halfWidth + (col + 0.5) * TERRAIN_TILE_WIDTH_M,
+              worldZ: (zNorth + zSouth) / 2
+            });
+          }
+        }
+        return defs;
       }
 
       // Límites rectangulares de la maqueta en coordenadas locales (X: E-O, Z: N-S)
@@ -3029,6 +3065,134 @@
         return tex;
       }
 
+      function createProceduralPavementTexture(type, maxAniso) {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 512;
+        const ctx = c.getContext('2d');
+        const rnd = seededRand(1337);
+
+        // Convención UV de las cintas: U = a lo largo de la calle (eje X del lienzo),
+        // V = a lo ancho de la calle (eje Y del lienzo). Así las aceras van en los bordes Y.
+        if (type === 'asphalt') {
+          // Asfalto gris oscuro bien conservado con aceras claras laterales
+          ctx.fillStyle = '#33373c';
+          ctx.fillRect(0, 0, 512, 512);
+          for (let i = 0; i < 14000; i++) {
+            const x = rnd() * 512, y = rnd() * 512;
+            const shade = Math.floor(42 + rnd() * 34);
+            ctx.fillStyle = `rgb(${shade},${shade + 1},${shade + 3})`;
+            ctx.fillRect(x, y, 1.6, 1.6);
+          }
+          // Bandas de rodadura a lo largo de la calzada
+          ctx.fillStyle = 'rgba(22, 25, 29, 0.22)';
+          ctx.fillRect(0, 110, 512, 80);
+          ctx.fillRect(0, 322, 512, 80);
+          // Aceras claras laterales + bordillo
+          ctx.fillStyle = '#b9b6ad';
+          ctx.fillRect(0, 0, 512, 58);
+          ctx.fillRect(0, 454, 512, 58);
+          ctx.fillStyle = 'rgba(90, 88, 82, 0.45)';
+          ctx.fillRect(0, 58, 512, 5);
+          ctx.fillRect(0, 449, 512, 5);
+          // Juntas de las losas de la acera
+          ctx.fillStyle = 'rgba(120, 117, 110, 0.35)';
+          for (let x = 0; x < 512; x += 64) {
+            ctx.fillRect(x, 0, 2, 58);
+            ctx.fillRect(x, 454, 2, 58);
+          }
+        } else if (type === 'old') {
+          // Asfalto viejo / ceniza / adoquín desgastado con grietas y bordes sin acera
+          ctx.fillStyle = '#82868b';
+          ctx.fillRect(0, 0, 512, 512);
+          for (let i = 0; i < 17000; i++) {
+            const x = rnd() * 512, y = rnd() * 512;
+            const shade = Math.floor(96 + rnd() * 52);
+            ctx.fillStyle = `rgb(${shade},${shade},${shade + 1})`;
+            ctx.fillRect(x, y, 2.2, 2.2);
+          }
+          // Parches y zonas más oscuras
+          for (let i = 0; i < 10; i++) {
+            ctx.fillStyle = `rgba(55, 58, 62, ${0.08 + rnd() * 0.14})`;
+            ctx.fillRect(rnd() * 460, rnd() * 460, 40 + rnd() * 90, 30 + rnd() * 70);
+          }
+          // Grietas finas
+          ctx.strokeStyle = 'rgba(44, 46, 49, 0.45)';
+          ctx.lineWidth = 1.4;
+          for (let i = 0; i < 8; i++) {
+            ctx.beginPath();
+            let px = rnd() * 512, py = rnd() * 512;
+            ctx.moveTo(px, py);
+            for (let j = 0; j < 4; j++) {
+              px += (rnd() - 0.5) * 90;
+              py += (rnd() - 0.5) * 90;
+              ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          // Bordes gastados sin acera elevada
+          ctx.fillStyle = 'rgba(72, 70, 64, 0.28)';
+          ctx.fillRect(0, 0, 512, 14);
+          ctx.fillRect(0, 498, 512, 14);
+        } else {
+          // Tierra batida / grava ocre-grisácea sin bordillos
+          ctx.fillStyle = '#97836b';
+          ctx.fillRect(0, 0, 512, 512);
+          for (let i = 0; i < 18000; i++) {
+            const x = rnd() * 512, y = rnd() * 512;
+            const v = 110 + rnd() * 62;
+            ctx.fillStyle = rnd() > 0.82
+              ? `rgb(${Math.floor(v + 14)},${Math.floor(v + 10)},${Math.floor(v + 4)})`
+              : `rgb(${Math.floor(v)},${Math.floor(v * 0.9)},${Math.floor(v * 0.74)})`;
+            ctx.fillRect(x, y, 2.2, 2.2);
+          }
+          // Grava suelta y leves roderas
+          for (let i = 0; i < 180; i++) {
+            ctx.fillStyle = `rgba(${150 + Math.floor(rnd() * 50)}, ${140 + Math.floor(rnd() * 40)}, ${120 + Math.floor(rnd() * 35)}, 0.5)`;
+            ctx.beginPath();
+            ctx.arc(rnd() * 512, rnd() * 512, 1 + rnd() * 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = 'rgba(96, 82, 64, 0.22)';
+          ctx.fillRect(0, 150, 512, 78);
+          ctx.fillRect(0, 286, 512, 78);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 1);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
+      // Micro-detalle procedural repetible de grano fino para terrenos (bump/roughness)
+      function createGroundGrainTexture(maxAniso, repeatX = 300, repeatY = 287) {
+        const size = 256;
+        const c = document.createElement('canvas');
+        c.width = c.height = size;
+        const ctx = c.getContext('2d');
+        const img = ctx.createImageData(size, size);
+        const rnd = seededRand(9091);
+        for (let i = 0; i < size * size; i++) {
+          let v = Math.floor(105 + rnd() * 95);
+          // Grano más grueso ocasional (piedrecillas / terrones)
+          if (rnd() > 0.93) v = Math.min(255, v + 28);
+          if (rnd() < 0.05) v = Math.max(0, v - 30);
+          img.data[i * 4] = v;
+          img.data[i * 4 + 1] = v;
+          img.data[i * 4 + 2] = v;
+          img.data[i * 4 + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(repeatX, repeatY);
+        tex.anisotropy = maxAniso;
+        return tex;
+      }
+
       // Base topográfica procedural mientras carga PNOA WMS (o si falla red)
       function createFallbackTerrainTexture(maxAniso, roads = []) {
         const c = document.createElement('canvas');
@@ -3117,6 +3281,7 @@
   way["building"](${bbox});
   relation["building"](${bbox});
   way["highway"](${bbox});
+  way["place"="square"](${bbox});
   way["railway"](${bbox});
   node["railway"~"station|halt"](${bbox});
   node["name"]["amenity"](${bbox});
@@ -3269,15 +3434,16 @@ out tags geom;`;
               cz: Number(cz.toFixed(2)),
               area: Number(Math.abs(area).toFixed(1))
             });
-          } else if (tags.highway) {
-            const hw = tags.highway;
+          } else if (tags.highway || tags.place === 'square') {
+            const hw = tags.highway || 'pedestrian';
             if (['steps', 'bridleway', 'cycleway'].includes(hw)) continue;
-            let width = 6.2;
-            if (['primary', 'secondary', 'trunk'].includes(hw)) width = 10.5;
-            else if (['tertiary', 'unclassified'].includes(hw)) width = 8.4;
-            else if (['residential', 'living_street'].includes(hw)) width = 6.4;
-            else if (['service', 'track'].includes(hw)) width = 4.2;
-            else if (['pedestrian', 'footway', 'path'].includes(hw)) width = 3.2;
+            // Anchos por jerarquía: 8 m carreteras principales, 5,5 m calles residenciales, 3 m caminos rurales
+            let width = 5.5;
+            if (['primary', 'secondary', 'tertiary', 'trunk'].includes(hw)) width = 8.0;
+            else if (['residential', 'unclassified', 'living_street'].includes(hw)) width = 5.5;
+            else if (hw === 'service') width = 4.2;
+            else if (['track', 'path', 'footway'].includes(hw)) width = 3.0;
+            else if (hw === 'pedestrian') width = 8.5;
 
             for (const seg of clipPolylineToBox(localPts, halfWidth + 10, halfDepth + 10)) {
               roads.push({
@@ -3285,6 +3451,8 @@ out tags geom;`;
                 pts: seg,
                 width,
                 highway: hw,
+                surface: (tags.surface || '').toLowerCase(),
+                place: (tags.place || '').toLowerCase(),
                 name: tags.name || ''
               });
             }
@@ -3674,11 +3842,21 @@ out tags geom;`;
       const roofBumpTex = createTerracottaRoofBumpTexture(maxAniso);
       const roofFlatTex = createFlatTileRoofTexture(maxAniso);
       const clockTex = createClockDialTexture(maxAniso);
+      const groundGrainTex = createGroundGrainTexture(maxAniso);
+      const pavementAsphaltTex = createProceduralPavementTexture('asphalt', maxAniso);
+      const pavementOldTex = createProceduralPavementTexture('old', maxAniso);
+      const pavementDirtTex = createProceduralPavementTexture('dirt', maxAniso);
+      const pavementAsphaltBump = createGroundGrainTexture(maxAniso, 1, 1);
+      const pavementOldBump = createGroundGrainTexture(maxAniso, 1, 1);
+      const pavementDirtBump = createGroundGrainTexture(maxAniso, 1, 1);
 
       const materials = {
         terrainOrtho: new THREE.MeshStandardMaterial({
           color: 0xffffff,
           roughness: 0.94,
+          roughnessMap: groundGrainTex,
+          bumpMap: groundGrainTex,
+          bumpScale: 0.035,
           metalness: 0.0
         }),
         outerSkirt: new THREE.MeshStandardMaterial({
@@ -3796,7 +3974,40 @@ out tags geom;`;
           polygonOffsetUnits: -1
         }),
         railBallast: new THREE.MeshStandardMaterial({ color: 0x706a62, roughness: 0.95, metalness: 0.0 }),
-        railSteel: new THREE.MeshStandardMaterial({ color: 0x626b75, roughness: 0.32, metalness: 0.88 })
+        railSteel: new THREE.MeshStandardMaterial({ color: 0x626b75, roughness: 0.32, metalness: 0.88 }),
+        roadPavementAsphalt: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: pavementAsphaltTex,
+          bumpMap: pavementAsphaltBump,
+          bumpScale: 0.03,
+          roughness: 0.86,
+          metalness: 0.0,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        }),
+        roadPavementOld: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: pavementOldTex,
+          bumpMap: pavementOldBump,
+          bumpScale: 0.045,
+          roughness: 0.95,
+          metalness: 0.0,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        }),
+        roadPavementDirt: new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: pavementDirtTex,
+          bumpMap: pavementDirtBump,
+          bumpScale: 0.06,
+          roughness: 1.0,
+          metalness: 0.0,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1
+        })
       };
 
       /* ══════════════════════════════════════════════════════════════════
@@ -3816,15 +4027,31 @@ out tags geom;`;
       outerSkirt.receiveShadow = true;
       scene.add(outerSkirt);
 
-      // Plano base rectangular 1.500 x 2.150 m (Ortofoto oficial PNOA)
-      const terrainMesh = new THREE.Mesh(
-        new THREE.PlaneGeometry(widthMeters, depthMeters),
-        materials.terrainOrtho
-      );
-      terrainMesh.rotation.x = -Math.PI / 2;
-      terrainMesh.position.y = 0;
-      terrainMesh.receiveShadow = true;
-      scene.add(terrainMesh);
+      // Suelo base rectangular 1.500 x 2.150 m dividido en malla de teselas HD 2×3
+      // (6 sub-planos contiguos de 750 x 716,67 m; cada uno recibe su ortofoto PNOA 2048 px)
+      const terrainGroup = new THREE.Group();
+      terrainGroup.name = 'Ortofoto PNOA HD (2×3)';
+      const terrainTiles = [];
+      for (const def of getTerrainTileDefs()) {
+        const tileMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.94,
+          roughnessMap: groundGrainTex,
+          bumpMap: groundGrainTex,
+          bumpScale: 0.035,
+          metalness: 0.0
+        });
+        const tileMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(TERRAIN_TILE_WIDTH_M, TERRAIN_TILE_DEPTH_M),
+          tileMat
+        );
+        tileMesh.rotation.x = -Math.PI / 2;
+        tileMesh.position.set(def.worldX, 0, def.worldZ);
+        tileMesh.receiveShadow = true;
+        terrainGroup.add(tileMesh);
+        terrainTiles.push({ def, mesh: tileMesh, material: tileMat });
+      }
+      scene.add(terrainGroup);
 
       // Referencias de estado de geometría y colisiones
       const sceneRefs = {
@@ -4090,15 +4317,40 @@ out tags geom;`;
         };
       }
 
-      // Geometría de cinta para red viaria (sin Z-fighting)
-      function buildRoadRibbonGeometry(roads) {
-        const geos = [];
+      // Geometría de cinta para red viaria con 3 tipos de pavimento y aceras integradas
+      function buildRoadRibbonGeometry(roads, plazaPos) {
+        const asphaltGeos = [];
+        const oldGeos = [];
+        const dirtGeos = [];
+        const roadStats = { asphalt: 0, old: 0, dirt: 0, total: 0 };
         const yOff = 0.09;
+
         for (const road of roads) {
           if (!road.pts || road.pts.length < 2) continue;
-          const halfW = (road.width || 6) * 0.5;
+          roadStats.total++;
+          const hw = (road.width || 6) * 0.5;
+          const hwTag = (road.highway || '').toLowerCase();
+          const surfTag = (road.surface || '').toLowerCase();
+          // Distancia mínima de la vía a la Plaza Mayor/Ayuntamiento
+          let minCenterDist = Infinity;
+          for (const [rx, rz] of road.pts) {
+            const d = Math.hypot(rx - plazaPos.x, rz - plazaPos.z);
+            if (d < minCenterDist) minCenterDist = d;
+          }
+          const isRural = ['track', 'path', 'footway'].includes(hwTag) || ['unpaved', 'dirt', 'gravel'].includes(surfTag);
+          const isMain = ['primary', 'secondary', 'tertiary', 'trunk'].includes(hwTag);
+          const isOldSurface = ['compacted', 'cobblestone', 'sett'].includes(surfTag);
+          const isResidential = ['residential', 'unclassified', 'living_street'].includes(hwTag);
+          // 1) Asfalto céntrico bien conservado · 2) Entrecalles viejas · 3) Caminos de tierra
+          let matType = 'old';
+          if (isRural) matType = 'dirt';
+          else if (isMain || (isResidential && minCenterDist < 180 && !isOldSurface)) matType = 'asphalt';
+
+          const targetGeos = matType === 'asphalt' ? asphaltGeos : (matType === 'old' ? oldGeos : dirtGeos);
+          roadStats[matType]++;
           const positions = [];
           const uvs = [];
+
           for (let i = 0; i < road.pts.length - 1; i++) {
             const [ax, az] = road.pts[i];
             const [bx, bz] = road.pts[i + 1];
@@ -4106,31 +4358,36 @@ out tags geom;`;
             const dz = bz - az;
             const len = Math.hypot(dx, dz);
             if (len < 0.2) continue;
-            const nx = (-dz / len) * halfW;
-            const nz = (dx / len) * halfW;
+            const nx = (-dz / len) * hw;
+            const nz = (dx / len) * hw;
 
             const p1x = ax + nx, p1z = az + nz;
             const p2x = ax - nx, p2z = az - nz;
             const p3x = bx - nx, p3z = bz - nz;
             const p4x = bx + nx, p4z = bz + nz;
 
-            // CCW desde arriba (+Y)
             positions.push(
               p1x, yOff, p1z, p4x, yOff, p4z, p3x, yOff, p3z,
               p1x, yOff, p1z, p3x, yOff, p3z, p2x, yOff, p2z
             );
             uvs.push(0, 0, len / 10, 0, len / 10, 1, 0, 0, len / 10, 1, 0, 1);
           }
+
           if (positions.length > 0) {
             const rg = new THREE.BufferGeometry();
             rg.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
             rg.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
             rg.computeVertexNormals();
-            geos.push(normalizeForMerge(rg, null));
+            targetGeos.push(normalizeForMerge(rg, null));
           }
         }
-        if (geos.length === 0) return null;
-        return BufferGeometryUtils.mergeGeometries(geos, false);
+
+        return {
+          asphaltGeo: asphaltGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(asphaltGeos, false) : null,
+          oldGeo: oldGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(oldGeos, false) : null,
+          dirtGeo: dirtGeos.length > 0 ? BufferGeometryUtils.mergeGeometries(dirtGeos, false) : null,
+          stats: roadStats
+        };
       }
 
       // Hito 1: Iglesia de Nuestra Señora del Milagro (modelo compuesto multiparte)
@@ -5623,13 +5880,23 @@ out tags geom;`;
           flatGeos.forEach(g => g.dispose());
         }
 
-        // Red viaria
-        const roadGeo = buildRoadRibbonGeometry(data.roads);
-        if (roadGeo) {
-          const roadsMesh = new THREE.Mesh(roadGeo, materials.roadOrtho);
-          roadsMesh.receiveShadow = true;
-          cityGroup.add(roadsMesh);
-          sceneRefs.roadsMesh = roadsMesh;
+        // Red viaria con 3 materiales según tipo de pavimento y distancia al centro
+        const roadGeos = buildRoadRibbonGeometry(data.roads, plazaPos);
+        sceneRefs.roadStats = roadGeos.stats;
+        if (roadGeos.asphaltGeo) {
+          const mesh = new THREE.Mesh(roadGeos.asphaltGeo, materials.roadPavementAsphalt);
+          mesh.receiveShadow = true;
+          cityGroup.add(mesh);
+        }
+        if (roadGeos.oldGeo) {
+          const mesh = new THREE.Mesh(roadGeos.oldGeo, materials.roadPavementOld);
+          mesh.receiveShadow = true;
+          cityGroup.add(mesh);
+        }
+        if (roadGeos.dirtGeo) {
+          const mesh = new THREE.Mesh(roadGeos.dirtGeo, materials.roadPavementDirt);
+          mesh.receiveShadow = true;
+          cityGroup.add(mesh);
         }
 
         // Plaza Mayor y hitos arquitectónicos destacados
@@ -7578,35 +7845,67 @@ out tags geom;`;
        *  11. ARRANQUE DE LA MAQUETA Y CARGA DE ORTOFOTO PNOA WMS 1.3.0
        * ══════════════════════════════════════════════════════════════════ */
       function loadPnoaOrthoTexture(bounds, roads) {
-        // Textura base inmediata para que el suelo nunca salga negro
-        const fallbackTex = createFallbackTerrainTexture(maxAniso, roads);
-        materials.terrainOrtho.map = fallbackTex;
-        materials.terrainOrtho.needsUpdate = true;
+        // Textura topográfica de respaldo: se recorta por tesela para que el suelo nunca salga negro
+        const fallbackBaseTex = createFallbackTerrainTexture(maxAniso, roads);
+        const fallbackCanvas = fallbackBaseTex.image;
+        const cols = TERRAIN_TILES_COLS;
+        const rows = TERRAIN_TILES_ROWS;
 
-        const wmsUrl = buildPnoaWmsUrlUtm30(2150, 3072);
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.decoding = 'async';
-        const timeout = setTimeout(() => {
-          img.src = '';
-        }, 12000);
+        for (const tile of terrainTiles) {
+          const { row, col } = tile.def;
+          const crop = document.createElement('canvas');
+          crop.width = 512;
+          crop.height = 512;
+          const cctx = crop.getContext('2d');
+          cctx.drawImage(
+            fallbackCanvas,
+            (col / cols) * fallbackCanvas.width,
+            (row / rows) * fallbackCanvas.height,
+            fallbackCanvas.width / cols,
+            fallbackCanvas.height / rows,
+            0, 0, crop.width, crop.height
+          );
+          const fbTileTex = new THREE.CanvasTexture(crop);
+          fbTileTex.colorSpace = THREE.SRGBColorSpace;
+          fbTileTex.anisotropy = maxAniso;
+          tile.material.map = fbTileTex;
+          tile.material.needsUpdate = true;
+          tile.fallbackTex = fbTileTex;
 
-        img.onload = () => {
-          clearTimeout(timeout);
-          const pnoaTex = new THREE.Texture(img);
-          pnoaTex.colorSpace = THREE.SRGBColorSpace;
-          pnoaTex.anisotropy = maxAniso;
-          pnoaTex.needsUpdate = true;
-          materials.terrainOrtho.map = pnoaTex;
-          materials.terrainOrtho.needsUpdate = true;
-          fallbackTex.dispose();
-          requestRender();
-        };
-        img.onerror = () => {
-          clearTimeout(timeout);
-          // Mantener textura topográfica de respaldo limpia sin error visual
-        };
-        img.src = wmsUrl;
+          // Ortofoto PNOA HD 2048 x 2048 px por tesela, con su BBOX UTM 30N exacto
+          const wmsUrl = buildPnoaWmsTileUrlUtm30(
+            tile.def.x0, tile.def.y0, tile.def.x1, tile.def.y1,
+            TERRAIN_TILE_RES, TERRAIN_TILE_RES
+          );
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.decoding = 'async';
+          const timeout = setTimeout(() => { img.src = ''; }, 16000);
+
+          img.onload = () => {
+            clearTimeout(timeout);
+            const pnoaTex = new THREE.Texture(img);
+            pnoaTex.colorSpace = THREE.SRGBColorSpace;
+            pnoaTex.anisotropy = maxAniso;
+            pnoaTex.minFilter = THREE.LinearMipmapLinearFilter;
+            pnoaTex.magFilter = THREE.LinearFilter;
+            pnoaTex.needsUpdate = true;
+            tile.material.map = pnoaTex;
+            tile.material.needsUpdate = true;
+            if (tile.fallbackTex) {
+              tile.fallbackTex.dispose();
+              tile.fallbackTex = null;
+            }
+            requestRender();
+          };
+          img.onerror = () => {
+            clearTimeout(timeout);
+            // Mantener la tesela de respaldo limpia sin error visual
+          };
+          img.src = wmsUrl;
+        }
+        // La textura de respaldo completa ya se ha copiado a cada tesela
+        fallbackBaseTex.dispose();
       }
 
       async function boot() {
@@ -7724,7 +8023,17 @@ out tags geom;`;
           halfDepth,
           bounds: computeBounds()
         },
-        audio: PaisajeSonoro.getState()
+        audio: PaisajeSonoro.getState(),
+        terrainTiles: terrainTiles.map(t => ({
+          row: t.def.row, col: t.def.col,
+          bbox: [t.def.x0, t.def.y0, t.def.x1, t.def.y1].map(v => +v.toFixed(1)),
+          hasPnoa: !!t.material.map && t.material.map.image instanceof HTMLImageElement,
+          mapSize: t.material.map && t.material.map.image ? [t.material.map.image.width, t.material.map.image.height] : null,
+          anisotropy: t.material.map ? t.material.map.anisotropy : null,
+          colorSpace: t.material.map && t.material.map.colorSpace === THREE.SRGBColorSpace ? 'srgb' : (t.material.map ? String(t.material.map.colorSpace) : null),
+          bumpMap: !!t.material.bumpMap
+        })),
+        roadStats: sceneRefs.roadStats || null
       });
 
       boot();
