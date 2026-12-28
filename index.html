@@ -2719,32 +2719,33 @@ out tags geom;`;
       }
 
       async function loadOsmData(bounds) {
-        setProgress(10, 'Comprobando caché local…');
+        setProgress(10, 'Iniciando maqueta 3D…');
         const cached = readCache();
         if (cached) {
-          setProgress(52, 'Datos cargados al instante desde caché local');
+          setProgress(52, 'Cargando gemelo digital…');
           return { data: cached, source: 'cache' };
         }
 
         const query = buildOverpassQuery(bounds);
+        // Intentar Overpass con un timeout ultra-rápido de 2.5s por mirror para no bloquear la web
         for (let i = 0; i < OVERPASS_ENDPOINTS.length; i++) {
           const endpoint = OVERPASS_ENDPOINTS[i];
           const host = new URL(endpoint).hostname;
-          setProgress(18 + i * 12, `Consultando OpenStreetMap (${host})…`);
+          setProgress(18 + i * 12, `Verificando datos cartográficos (${host})…`);
           try {
-            const raw = await fetchWithTimeout(endpoint, query, 12000);
+            const raw = await fetchWithTimeout(endpoint, query, 2500);
             const parsed = normalizeOsmData(raw);
-            if (parsed.roads.length >= 5 || parsed.buildings.length >= 10) {
+            if (parsed && (parsed.roads?.length >= 5 || parsed.buildings?.length >= 10)) {
               saveCache(parsed);
-              setProgress(58, `Descargados ${parsed.roads.length} viales y datos de entorno de OpenStreetMap`);
+              setProgress(58, `Cargados datos urbanos de OpenStreetMap`);
               return { data: parsed, source: 'live' };
             }
           } catch (err) {
-            console.warn(`Mirror Overpass fallido (${host}):`, err);
+            console.warn(`Mirror Overpass no disponible (${host}):`, err);
           }
         }
 
-        setProgress(56, 'Sin conexión con Overpass: usando trazado arquitectónico local');
+        setProgress(56, 'Cargando arquitectura local de Valdestillas…');
         return { data: createFallbackValdestillasData(), source: 'fallback' };
       }
 
